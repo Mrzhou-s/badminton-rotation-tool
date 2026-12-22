@@ -1,0 +1,12 @@
+'use strict';
+const fs=require('node:fs');
+const path=require('node:path');
+const read=n=>fs.readFileSync(path.join(__dirname,n),'utf8');
+const ui=['view.js','pages.js','dialogs.js','actions.js','exports.js','app.js'].map(read).join('\n');
+new Function(ui);
+const engine=read('engine.js').replace(/if \(typeof module.*$/m,'');
+new Function(engine);
+const body=read('shell.html').replace('/*STYLE*/',()=>read('style.css')).replace('/*ENGINE*/',()=>engine).replace('/*UI*/',()=>"'use strict';\n(()=>{\n"+ui+"\n})();");
+if(/<(?:link|script|img)[^>]*(?:href|src)=["']https?:/i.test(body))throw new Error('External asset');
+fs.writeFileSync(path.join(__dirname,'../outputs/羽毛球多人轮转助手.html'),body);
+console.log('Built offline HTML',Buffer.byteLength(body),'bytes');

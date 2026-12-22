@@ -1,0 +1,515 @@
+'use strict';
+const R = (()=>{
+  const MIN=60000;
+  const copy=o=>JSON.parse(JSON.stringify(o));
+  const ids=g=>g.teams.flat();
+  const key=(a,b)=>a<b?a+'-'+b:b+'-'+a;
+  const byId=(s,id)=>s.players.find(p=>p.id===+id);
+  const live=s=>Object.values(s.running);
+  const occupied=s=>new Set(live(s).flatMap(ids));
+  const people=s=>s.players.filter(p=>p.status==='ready');
+  const courtIds=s=>s.cfg.courts.map((c,i)=>c.mode==='off'?-1:i).filter(i=>i>=0);
+  const court=(mode='d')=>({mode,d:['*'],s:'*'});
+  const defaults=()=>({mode:'sync',fair:'games',pref:'social',balance:18,rest:'queue',mins:5,max:3,duration:15,courts:[court()]});
+  const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  function create(title='我的羽球局',cfg=defaults(),now=Date.now()){
+    return {version:11,id:uid(),title,created:now,updated:now,demo:false,started:0,cfg:copy(cfg),players:[],next:1,rules:{},history:[],running:{},round:1,wave:null,plan:[],seed:Math.floor(Math.random()*1e9),clock:null,serial:1};
+  }
+  const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+  function credit(s,p,now) {
+    const others=people(s).filter(x=>x!==p);
+    if(!others.length)return;
+    const inGame=live(s);
+    p.credit=mean(others.map(x=>x.games+x.credit+(inGame.some(g=>ids(g).includes(x.id))?1:0)))-p.games;
+    p.timeCredit=mean(others.map(x=>x.ms+x.timeCredit+(inGame.find(g=>ids(g).includes(x.id))?s.cfg.duration*MIN:0)))-p.ms;
+  }
+  function add(s,v,now=Date.now()){
+    const p={id:s.next++,name:String(v.name).trim(),sex:v.sex||'U',skill:+v.skill||0,rating:v.rating?copy(v.rating):null,play:v.play||'a',insert:v.insert!==false,
+      status:'ready',joined:now,hold:null,last:-1,finished:0,idle:now,wait:0,rests:0,skips:0,games:0,singles:0,ms:0,peak:0,streak:0,credit:0,timeCredit:0,prev:0};
+    if(s.started)credit(s,p,now);
+    s.players.push(p);return p;
+  }
+  function reset(p,now){
+    p.hold=null;
+    if(p.streak>0){p.streak=0;p.rests++}
+  }
+  function hold(s,p,mode,now=Date.now(),mins=s.cfg.mins){
+    if(mode==='skip'){
+      const c=p.last>=0&&courtIds(s).includes(p.last)?p.last:courtIds(s)[0];
+      if(c==null)return false;
+      p.hold={type:'skip',c,after:s.serial-1};
+    } else if (mode==='clock') p.hold={type:'clock',until:now+mins*MIN};
+    else if(mode==='away'||mode==='gone'){
+      if(s.started)p.wait+=Math.max(0,now-p.idle);
+      p.status=mode;p.hold=null;p.idle=now;
+    } else if(mode==='resume'){
+      if(p.status!=='ready'){credit(s,p,now);p.status='ready';p.idle=now}
+      p.hold=null;
+    } else if(mode==='clear')reset(p,now);
+    else p.hold=null;
+    return true;
+  }
+  function tick(s,now=Date.now()){
+    let change=false;
+    if(s.clock&&s.clock<=now){
+      s.clock=null;change=true;
+      // A full group break substitutes for automatic skips only.
+      for(const p of people(s))if(!p.hold||p.hold.auto)reset(p,now);
+    }
+    const busy=occupied(s);
+    for(const p of people(s)){
+      if(busy.has(p.id))continue;
+      if(p.hold?.type==='clock'&&p.hold.until<=now||
+         !p.hold&&p.streak&&p.finished&&now-p.finished>=s.cfg.mins*MIN){
+        reset(p,now);change=true;
+      }
+    }
+    return change;
+  }
+  const blocked=(s,p,extra=false)=>p.status!=='ready'||!!p.hold&&!(extra&&p.hold.auto)||!extra&&p.streak>=s.cfg.max;
+  // Never infer an equivalence between different rating systems. Numeric
+  // club scores (including Zhongyu) share a scale chosen by the organizer.
+  const proGrades=['三级运动员','二级运动员','一级运动员','运动健将','国际级运动健将'];
+  // Supplied Flash (闪动) scale. L7 is followed by L8 and L9.
+  const flashGrades=[
+    ['L0.5','零基础','刚接触羽毛球，还在熟悉规范击球。'],
+    ['L1','入门水平','了解规则，开始练习握拍、发球和击球。'],
+    ['L1.5','初学水平','初步掌握基础动作，能打简单回合。'],
+    ['L2','进阶初学','动作逐渐定型，开始有回位意识。'],
+    ['L2.5','基础成型','能用常见技术完成基础单打和双打对抗。'],
+    ['L3','中下水平','后场和网前都有基础，可以持续对抗。'],
+    ['L3.5','中等水平','技术较全面，懂基本线路和双打配合。'],
+    ['L4','中上水平','移动、衔接顺畅，能主动组织攻防。'],
+    ['L4.5','中高水平','主要技术稳定，有较成熟的实战能力。'],
+    ['L5','业余进阶','没有明显的技术短板，攻防转换顺畅。'],
+    ['L5.5','业余高手','有突出的得分手段，能控制比赛节奏。'],
+    ['L6','业余精英','业余俱乐部高水平，技术、战术和体能均衡。'],
+    ['L6.5','业余准顶尖','业余精英中的高阶选手，实战接近顶尖。'],
+    ['L7','业余顶尖','省赛高排位水平，有鲜明的技术特长。'],
+    ['L8','省队退役','技术体系完整，稳定性和比赛经验突出。'],
+    ['L9','国手级','国退级及以上水平，技术、意识和手感顶尖。']
+  ];
+  const flashGrade=v=>{
+    const t=String(v||'').trim().replace(/^(?:闪动(?:评级)?[：:]?)?\s*/,'');
+    const m=/^(?:lv\.?|l)?(\d{1,2}(?:\.\d+)?)级?$/i.exec(t);
+    return flashGrades.find(g=>m?g[0]==='L'+Number(m[1]):g[1]===t)||null
+  };
+  const validSkill=x=>typeof x==='number'&&(x===0||x>=1&&x<=10&&Number.isInteger(x*10));
+  // Allow restricted legacy labels only on reading early 1.1 records. They
+  // are never rounded, force-mapped or used as standard Flash scores.
+  const legacyFlash=v=>/^[\u4e00-\u9fffA-Za-z0-9.+\-分级★]{1,16}$/.test(v)&&
+    (!/^[+-]?[\d.]+$/.test(v)||/^\d+(\.\d+)?$/.test(v)&&+v>0);
+  const validRating=(p,legacy=false)=>validSkill(p.skill)&&(p.rating==null||
+    typeof p.rating==='object'&&!Array.isArray(p.rating)&&typeof p.rating.value==='string'&&
+    (p.rating.type==='pro'?proGrades.includes(p.rating.value):p.rating.type==='sd'&&p.rating.value.length<=16&&
+      (!!flashGrade(p.rating.value)||legacy&&legacyFlash(p.rating.value))));
+  const flashNumber=val=>{
+    const g=flashGrade(val);return g?Number(g[0].slice(1)):0
+  };
+  function assessed(s){
+    const pool=people(s),scores={},unknown=[],uncalibrated=[];
+    const schemes=new Set(pool.map(p=>p.rating?.type||(p.skill?'zy':'')).filter(Boolean));
+    const mode=schemes.size===1&&!pool.some(p=>p.rating&&p.skill)?[...schemes][0]:'club';
+    for(const p of pool){
+      let level=p.skill||0;
+      if(p.rating){
+        if(mode==='pro')level=proGrades.indexOf(p.rating.value)+1;
+        if(mode==='sd')level=flashNumber(p.rating.value);
+        if(!level)uncalibrated.push(p.id)
+      }
+      if(level)scores[p.id]=level;else unknown.push(p.id)
+    }
+    const avg=mean(Object.values(scores))||5;
+    for(const id of unknown)scores[id]=avg;
+    return {mode,scores,avg,uncalibrated}
+  }
+  const levels=s=>assessed(s).avg;
+  function teamSex(team){
+    if(team.some(p=>p.sex==='U'))return 'U';
+    return team[0].sex===team[1].sex?team[0].sex:'X'
+  }
+  function sexCode(t){
+    if(t[0].length===1)return teamSex(t.flat());
+    let a=teamSex(t[0]),b=teamSex(t[1]);
+    return 'MFXU'.indexOf(a)<='MFXU'.indexOf(b)?a+b:b+a;
+  }
+  function fixed(s){
+    const out={};
+    for(const [k,v] of Object.entries(s.rules))if(v==='fix'){
+      const [a,b]=k.split('-').map(Number);out[a]=b;out[b]=a;
+    }
+    return out
+  }
+  function legalPair(s,f,a,b){
+    return s.rules[key(a.id,b.id)]!=='ban'&&(!f[a.id]||f[a.id]===b.id)&&(!f[b.id]||f[b.id]===a.id);
+  }
+  function check(s,g,used=new Set(),extra=false,structural=false) {
+    const c=s.cfg.courts[g.c],single=g.teams[0].length===1;
+    if(!c||c.mode==='off')return '该场地已关闭';
+    if(g.teams.length!==2||g.teams.some(t=>t.length!==(single?1:2)))return '请填写完整的两队';
+    if(g.insert&&(!single||c.mode!=='d')||single&&c.mode==='d'&&!g.insert||!single&&c.mode==='s')return '比赛项目与场地设置不符';
+    const f=fixed(s),seen=new Set(used),busy=occupied(s);
+    const ts=g.teams.map(t=>t.map(id=>byId(s,id)));
+    for(const p of ts.flat()){
+      if(!p)return '名单中有已删除的球员';
+      if(seen.has(p.id))return p.name+' 重复上场，请更换球员';
+      seen.add(p.id);
+      if(!structural){
+        if(busy.has(p.id))return p.name+' 正在另一场比赛';
+        if(p.status!=='ready')return p.name+' 暂离或已退场';
+        if(blocked(s,p,extra))return p.name+' 正在休息或已达到连打上限';
+      }
+      if(single&&p.play==='d'||!single&&p.play==='s')return p.name+' 的项目意愿不符';
+      if(g.insert&&!p.insert)return p.name+' 不接受临时单打';
+    }
+    if(!single)for(const [a,b] of ts){
+      if(!legalPair(s,f,a,b))return '请检查 '+a.name+' 和 '+b.name+' 的固定或禁止搭档限制';
+    }
+    let code=sexCode(ts);
+    if(single?c.s!=='*'&&c.s!==code:!c.d.includes('*')&&!c.d.includes(code))return '性别组合不符合场地规则，请检查未设置性别的球员';
+    return '';
+  }
+  function validate(s,games,extra=false){
+    const used=new Set(),courts=new Set();
+    if(!games.length)return '没有可开始的对阵';
+    if(s.clock)return '集体休息中，请先结束休息';
+    if(s.cfg.mode==='sync'&&s.wave)return '请先结束当前轮次';
+    for(const g of games){
+      if(s.running[g.c]||courts.has(g.c))return '该场地已有比赛';
+      courts.add(g.c);
+      const err=check(s,g,used,extra);if(err)return err;
+      ids(g).forEach(id=>used.add(id))
+    }
+    return ''
+  }
+  function begin(s,games,now=Date.now(),extra=false) {
+    tick(s,now);
+    const why=validate(s,games,extra);if(why)return why;
+    const sync=s.cfg.mode==='sync';
+    if(!s.started){s.started=now;for(const p of people(s))p.idle=now}
+    const assigned=new Set([...occupied(s),...games.flatMap(ids)]);
+    const bench=people(s).filter(p=>!assigned.has(p.id));
+    if(sync){
+      s.wave={ids:games.flatMap(ids),cs:games.map(g=>g.c),start:now,bench:bench.map(p=>p.id)};
+      if(s.plan[0]?.round===s.round)s.plan.shift();
+    }
+    for(const game of games){
+      const g={c:game.c,teams:copy(game.teams),insert:!!game.insert,over:!!extra,
+        start:now,bench:bench.map(p=>p.name),rnd:sync?s.round:s.history.filter(x=>x.c===game.c).length+1,sync,serial:s.serial++,score:null};
+      s.running[g.c]=g;
+      for(const id of ids(g)){
+        const p=byId(s,id);
+        p.wait+=Math.max(0,now-p.idle);p.hold=null;
+      }
+    }
+    return ''
+  }
+  function finish(s,c,now=Date.now(),score=undefined){
+    const g=s.running[c];if(!g)return false;
+    delete s.running[c];g.end=Math.max(g.start,now);
+    if(score!==undefined)g.score=score;
+    s.history.push(g);
+    const played=ids(g),busy=occupied(s);
+    for(const p of people(s)){
+      if(busy.has(p.id))continue;
+      if(played.includes(p.id)){
+        p.games++;p.streak++;p.peak=Math.max(p.peak,p.streak);
+        if(played.length===2)p.singles++;
+        p.ms+=g.end-g.start;p.finished=g.end;p.idle=g.end;p.last=g.c;
+        p.prev=g.teams.find(t=>t.includes(p.id)).find(x=>x!==p.id)||0;
+        if(p.streak>=s.cfg.max&&s.cfg.rest!=='queue'){
+          hold(s,p,s.cfg.rest,g.end);
+          if(p.hold){p.hold.auto=true;p.hold.after=g.serial}
+        }
+      }else if(p.hold?.type==='skip'&&p.hold.c===g.c&&g.serial>p.hold.after){
+        reset(p,g.end)
+      }else if(!p.hold&&p.last===g.c&&p.finished<=g.start&&p.streak)reset(p,g.end);
+    }
+    if(s.wave&&live(s).length===0){
+      for(const id of s.wave.bench||[]){
+        const p=byId(s,id);if(p?.status==='ready')p.skips=(p.skips||0)+1
+      }
+      for(const p of people(s))if(!p.hold&&!s.wave.ids.includes(p.id)&&p.finished<=s.wave.start&&p.streak)reset(p,now);
+      s.round++;s.wave=null;
+    }
+    tick(s,now);
+    return true
+  }
+  function relations(s){
+    const pairs={},opps={},quads={},splits={},wld={};
+    const inc=(o,k)=>o[k]=(o[k]||0)+1;
+    for(const p of s.players)wld[p.id]=[0,0,0];
+    for(const g of s.history){
+      const [a,b]=g.teams;
+      if(a.length===2){
+        inc(pairs,key(...a));inc(pairs,key(...b));
+        inc(quads,ids(g).sort((x,y)=>x-y).join(','));
+        inc(splits,[key(...a),key(...b)].sort().join('/'));
+      }
+      for(const x of a)for(const y of b)inc(opps,key(x,y));
+      if(g.score)for(let i=0;i<2;i++)for(const x of g.teams[i]){
+        const d=g.score[i]-g.score[1-i];
+        if(wld[x])wld[x][d===0?2:d>0?0:1]++;
+      }
+    }
+    return {pairs,opps,quads,splits,wld};
+  }
+// Keep only the best team split for each player set. Masks are local to
+  // this pool, so IDs from players who left do not consume any mask bits.
+  function catalog(s,pool,now,seed,rel=relations(s),info=false){
+    const f=fixed(s),assessment=assessed(s),cf=s.cfg;
+    const rank=[],single=[],doubles=[],pairs=[];
+    const social=cf.pref!=='random',b=cf.balance/100;
+    const n=pool.length,full=people(s).length;
+    const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+    const stats=pool.map(p=>cf.fair==='games'?p.games+p.credit:(p.ms+p.timeCredit)/(cf.duration*MIN));
+    const mid=mean(stats);
+    const five=full===5&&courtIds(s).length===1&&cf.max>=3&&s.history.slice(-2).some(g=>g.insert);
+    const lowSingle=Math.min(...pool.map(p=>p.singles));
+    for(let i=0;i<n;i++){
+      const p=pool[i];
+      let waiting=s.started?Math.max(0,(now-p.idle)/MIN/cf.duration):0;
+      // When the five-player group played a singles tie two games ago,
+      // rotate that extra load without letting anyone reach a fourth game.
+      const fatigue=p.streak>=2?(five?0:310*p.streak):0;
+      rank[i]=info?0:(mid-stats[i])*1800+Math.min(waiting,12)*35-fatigue+(five?Math.min(3,p.singles-lowSingle)*190+(s.history[s.history.length-1]?.insert&&p.streak?210:0):0);
+    }
+    const skill=p=>assessment.scores[p.id]||assessment.avg,opp=(x,y)=>rel.opps[key(x.id,y.id)]||0;
+    // Four-player singles: two matches form one equal-play pair of rounds.
+    // A bounded bonus breaks ties in favor of the least-used pairing.
+    const singlesCycle=full===4&&n===4&&cf.fair==='games'&&cf.pref==='social'&&cf.balance<50&&
+      courtIds(s).length===1&&cf.courts[courtIds(s)[0]].mode==='s'&&cf.courts[courtIds(s)[0]].s==='*'&&pool.every(p=>p.play!=='d');
+    const least=singlesCycle?Math.min(...pool.flatMap((p,i)=>pool.slice(i+1).map(q=>opp(p,q)))):-1;
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+      const a=pool[i],d=pool[j],mask=(1<<i)|(1<<j),fair=rank[i]+rank[j];
+      const sum=skill(a)+skill(d);
+      if(a.play!=='d'&&d.play!=='d'){
+        const penalty=social?(1-b)*opp(a,d)*46+b*Math.abs(skill(a)-skill(d))*50:0;
+        single.push({mask,code:teamSex([a,d]),accept:a.insert&&d.insert,
+          teams:[[a.id],[d.id]],score:fair-penalty+(singlesCycle&&opp(a,d)===least?1000:0)+random()*4});
+      }
+      if(a.play!=='s'&&d.play!=='s'&&legalPair(s,f,a,d)){
+        const k=key(a.id,d.id);
+        const fee=(rel.pairs[k]||0)*66+(a.prev===d.id||d.prev===a.id?24:0);
+        pairs.push({i,j,mask,a,d,k,fair,sum,fee,wish:s.rules[k]==='wish'?38:0,sex:teamSex([a,d])})
+      }
+    }
+    if(cf.courts.some(c=>['a','d'].includes(c.mode))){
+      for(const a of pairs)for(const d of pairs){
+        if(d.i<=a.i||a.mask&d.mask)continue;
+        const code='MFXU'.indexOf(a.sex)<='MFXU'.indexOf(d.sex)?a.sex+d.sex:d.sex+a.sex;
+        let score=0;
+        if(!info){
+          const quad=[a.a.id,a.d.id,d.a.id,d.d.id].sort((x,y)=>x-y).join(',');
+          const sp=[a.k,d.k].sort().join('/');
+          const vs=opp(a.a,d.a)+opp(a.a,d.d)+opp(a.d,d.a)+opp(a.d,d.d);
+          const rotate=a.fee+d.fee+vs*5+Math.min(4,rel.quads[quad]||0)*(full===6?8:78)+(rel.splits[sp]||0)*(full===6?360:42);
+          score=a.fair+d.fair+a.wish+d.wish-(social?(1-b)*rotate+b*Math.abs(a.sum-d.sum)*56:0)+random()*4;
+        }
+        doubles.push({mask:a.mask|d.mask,code,teams:[[a.a.id,a.d.id],[d.a.id,d.d.id]],score});
+      }
+    }
+    return {single,doubles}
+  }
+  function fits(c,card,single,insert){
+    return single?(!insert||card.accept)&&(c.s==='*'||card.code===c.s):c.d.includes('*')||c.d.includes(card.code)
+  }
+  function eligibility(s){
+    const pool=s.players.filter(p=>p.status!=='gone');
+    const {single,doubles}=catalog(s,pool,0,1,relations(s),true);
+    const sets={},can=new Set(),matches=new Set();
+    for(const i of courtIds(s)){
+      const c=s.cfg.courts[i];let count=0;
+      for(const list of [single,doubles]){
+        const one=list===single;
+        if(one&&c.mode==='d'||!one&&c.mode==='s')continue;
+        const ident=one?'s'+c.s:'d'+c.d.join();
+        if(sets[ident]!=null){count+=sets[ident];continue}
+        let num=0;
+        for(const item of list)if(fits(c,item,one,false)){
+          num++;
+          for(const t of item.teams){t.forEach(id=>can.add(id));if(!one)matches.add(key(...t))}
+        }
+        sets[ident]=num;count+=num;
+      }
+      sets['c'+i]=count;
+    }
+    return {matches,can,counts:sets,excluded:pool.filter(p=>p.status==='ready'&&!can.has(p.id))}
+  }
+  function buildGroups(s,games,now){
+    const seen=new Set([...occupied(s),...games.flatMap(ids)]);
+    const waiting=people(s).filter(p=>!seen.has(p.id));
+    const singles=games.filter(g=>g.teams[0].length===1);
+    const groups={};
+    for(const g of singles)groups[g.c]=[];
+    // Give each singles court a third member before a fourth is assigned.
+    for(let pass=0;pass<2;pass++)for(const g of [...singles].sort((a,b)=>Number(s.cfg.courts[a.c].s==='*')-Number(s.cfg.courts[b.c].s==='*'))){
+      const rule=s.cfg.courts[g.c].s;
+      const p=waiting.filter(x=>!seen.has(x.id)&&x.play!=='d'&&(!g.insert||x.insert)&&
+        (rule==='*'||x.sex!=='U'&&(rule==='X'||rule===x.sex)))
+        .sort((a,b)=>Number(blocked(s,a))-Number(blocked(s,b))||a.idle-b.idle||a.games-b.games)[0];
+      if(p){seen.add(p.id);groups[g.c].push(p.id)}
+    }
+    return groups
+  }
+  function draw(s,now=Date.now(),opts={}){
+    const busy=occupied(s),extra=!!opts.extra;
+    const open=opts.only||courtIds(s).filter(i=>!s.running[i]);
+    const all=people(s).filter(p=>!busy.has(p.id));
+    const pool=all.filter(p=>!blocked(s,p,extra));
+    if(s.clock||!open.length||s.wave)return [];
+    let seed=(s.seed+Math.imul(99991,s.serial)+17*(opts.salt||0))>>>0;
+    const {single,doubles}=catalog(s,pool,now,seed);
+    const options=new Map();
+    const menu=(i,one,insert)=>{
+      const c=s.cfg.courts[i],cache=(one?'s'+c.s+insert:'d'+c.d.join());
+      if(!options.has(cache)){
+        const seen=new Map();
+        for(const card of one?single:doubles)if(fits(c,card,one,insert)){
+          if(!seen.has(card.mask)||seen.get(card.mask).score<card.score)seen.set(card.mask,card)
+        }
+        options.set(cache,[...seen.values()].sort((a,b)=>b.score-a.score))
+      }
+      return options.get(cache)
+    };
+    const cs=s.cfg.courts;
+    const cfg=open.map(i=>({c:i,one:cs[i].mode==='s',insert:false}));
+    const slots=()=>cfg.reduce((sum,z)=>sum+(z.one?2:4),0);
+    const total=all.length,n=pool.length;
+    const ideal=Math.min(n,Math.floor(total*s.cfg.max/(s.cfg.max+1)));
+    const auto=cfg.filter(z=>cs[z.c].mode==='a');
+    for(const z of auto.slice().reverse()){
+      if(slots()>ideal&&!(cfg.length===1&&total===4&&n===4)||!menu(z.c,false,false).length)
+        z.one=!!menu(z.c,true,false).length;
+      if(z.one&&!menu(z.c,true,false).length)z.one=false;
+    }
+    const startSlots=slots(),bench=Math.max(0,total-startSlots);
+    const tired=all.filter(p=>p.streak>=Math.min(2,s.cfg.max-1||1)).length;
+    const afterInsert=s.history.slice(-2*Math.max(1,cfg.length)).some(g=>g.insert);
+    // Forecast consecutive-play pressure one round before the hard cap.
+    const squeeze=total>4&&total>=startSlots&&tired>bench&&
+      (startSlots>ideal||n<startSlots)&&!afterInsert&&tired>0;
+    const insertable=cfg.filter(z=>cs[z.c].mode==='d'&&menu(z.c,true,true).length)
+      .sort((a,b)=>menu(b.c,false,false).length-menu(a.c,false,false).length||b.c-a.c);
+    let need=0;
+    if(!extra&&opts.allowInsert!==false){
+      if(squeeze)need=Math.max(1,Math.ceil((startSlots-ideal)/2));
+      if(startSlots>n&&total>=startSlots&&total>4)need=Math.max(need,Math.ceil((startSlots-n)/2));
+      if(total<startSlots&&n>=2&&n%4>=2&&cfg.every(z=>!z.one))need=1;
+      if(total===4&&startSlots===4&&n<4&&n>=2)need=1;
+    }
+    if(opts.force!=null)need=0;
+    for(const z of cfg){
+      if(insertable.indexOf(z)>=0&&insertable.indexOf(z)<need||opts.force===z.c){
+        z.one=true;z.insert=cs[z.c].mode==='d';
+      }
+    }
+    function solve(layout){
+      const lists=layout.map(z=>({...z,list:menu(z.c,z.one,z.insert)}));
+      // Prioritize the least flexible courts. Keep several disjoint partial
+      // assignments to avoid sacrificing a mixed court to a free court.
+      lists.sort((a,b)=>a.list.length-b.list.length||a.c-b.c);
+      let beam=[{mask:0,games:[],score:0,count:0}];
+      for(const z of lists){
+        const next=new Map();
+        const put=(mask,x)=>{if(!next.has(mask)||next.get(mask).score<x.score)next.set(mask,x)};
+        for(const prev of beam){
+          let tried=0;
+          for(const v of z.list){
+            if(v.mask&prev.mask)continue;
+            const mask=v.mask|prev.mask;
+            const item={c:z.c,teams:v.teams,insert:z.insert};
+            const size=z.one?2:4;
+            put(mask,{mask,games:prev.games.concat([item]),score:prev.score+1e8+size*1e6+v.score,count:prev.count+size});
+            if(++tried>=(lists.length===1?1:16))break;
+          }
+          put(prev.mask,prev);
+        }
+        beam=[...next.values()].sort((a,b)=>b.score-a.score).slice(0,24)
+      }
+      return beam[0];
+    }
+    let result=solve(cfg);
+    if(result.games.length<cfg.length){
+      for(const z of cfg){
+        if(cs[z.c].mode!=='a'&&!z.insert)continue;
+        const alt=cfg.map(x=>x===z?{...x,one:!x.one,insert:false}:x);
+        const b=solve(alt);if(b.games.length>result.games.length||b.games.length===result.games.length&&b.count>result.count)result=b;
+      }
+    }
+    return result.games.sort((a,b)=>a.c-b.c)
+  }
+  function constraints(s){
+    const list=people(s);
+    const minMale={MM:4,FF:0,XX:2,MX:3,FX:1,MF:2};
+    const sexErrors=[];
+    for(const sex of ['M','F']){
+      let need=0;
+      for(const i of courtIds(s)){
+        const c=s.cfg.courts[i];
+        const d=c.d.includes('*')?0:Math.min(...c.d.map(code=>sex==='M'?minMale[code]:4-minMale[code]));
+        const one=c.s==='*'?0:c.s==='X'?1:c.s===sex?2:0;
+        need+=c.mode==='d'?d:c.mode==='s'?one:Math.min(d,one);
+      }
+      const n=list.filter(p=>p.sex===sex).length;
+      const ideal=Math.ceil(need*(s.cfg.max+1)/s.cfg.max);
+      const label=sex==='M'?'男':'女';
+      if(need>n)sexErrors.push('每轮至少需要 '+need+' 名'+label+'球员，目前只有 '+n+' 名');
+      else if(need&&ideal>n)sexErrors.push('每轮至少要 '+need+' 名'+label+'球员，连打不超过 '+s.cfg.max+' 场并持续开满至少需 '+ideal+' 名，当前有 '+n+' 名');
+    }
+    return sexErrors.length?sexErrors.join('。')+'。建议放宽场地组合、减少用场或安排短休。':''
+  }
+  function listInsert(s){
+    return people(s).filter(p=>p.play!=='d'&&p.insert).length>=2
+  }
+  function loadAdvice(s){
+    const n=people(s).length,c=courtIds(s);
+    const d=c.filter(i=>s.cfg.courts[i].mode==='d').length,one=c.filter(i=>s.cfg.courts[i].mode==='s').length;
+    const required=4*d+2*(c.length-d),cap=Math.floor(n*s.cfg.max/(s.cfg.max+1)),maxD=Math.floor(n/4);
+    const safe=Math.floor(cap/4);
+    if(!c.length)return '没有开放的场地，请至少开启一片。';
+    if(required>n)return `${n} 人无法同时填满 ${c.length} 片场，至少需要 ${required} 人。${d===c.length?`最多同时开 ${maxD} 片双打，${safe?'连续轮换建议开 '+safe+' 片':'请安排集体短休或改为单打'}${safe&&n>=safe*4+3?'，余下人员可搭配单打':''}。`:'请减少场地或改用单打。'}`;
+    if(n===4&&d===1)return '4 人双打无替补，连打至上限后需集体短休。';
+    if(s.cfg.max>=3&&n>=5&&n===d*5&&d===c.length&&listInsert(s))return `建议打两轮双打后，临时插入${d>2?'部分':'一场'}单打，让更多球友休息。`;
+    if(one*3+d*4>n)return '单打每场建议至少 3 人，当前替补不足，可减少场地或轮流短休。';
+    if(required>cap)return `每轮至少上场 ${required} 人，连打上限 ${s.cfg.max} 场时建议每轮不超过 ${cap} 人。可改单打或分批休息。`;
+    return ''
+  }
+  function project(s,now=Date.now()){
+    const t=copy(s);
+    let when=now;
+    for(const g of live(t).sort((a,b)=>a.start-b.start)){
+      const end=Math.max(now,g.start+t.cfg.duration*MIN);
+      finish(t,g.c,end);when=Math.max(when,end)
+    }
+    tick(t,when);return {t,when}
+  }
+  function forecast(s,num,now=Date.now(),keep=[],salt=0){
+    const {t,when}=project(s,now);
+    t.plan=[];let at=when;const out=[];
+    for(let i=0;i<num;i++){
+      tick(t,at);
+      const k=keep.find(x=>x.round===t.round);
+      let games=k?.locked?copy(k.games):draw(t,at,{salt});
+      let pause=false,why='';
+      if(!games.length||t.clock){
+        pause=true;t.clock=Math.max(at+t.cfg.mins*MIN,t.clock||0);at=t.clock;tick(t,at);
+        if(!k?.locked)games=draw(t,at,{salt})
+      }
+      why=validate(t,games);
+      if(why&&!pause&&k?.locked&&games.some(g=>ids(g).some(id=>{
+        const p=byId(t,id);return p&&(p.streak>=t.cfg.max||p.hold?.auto)
+      }))){
+        pause=true;at+=t.cfg.mins*MIN;t.clock=at;tick(t,at);why=validate(t,games);
+      }
+      if(why)return {out,error:`第 ${t.round} 轮${k?.locked?'已锁定，':''}${why}。请调整名单、休息或解锁。`};
+      out.push({round:t.round,games,locked:!!k?.locked,pause});
+      begin(t,games,at);at+=t.cfg.duration*MIN;
+      for(const g of games)finish(t,g.c,at);
+    }
+    return {out,error:''}
+  }
+  return {create,defaults,court,add,byId,key,people,ids,live,occupied,copy,MIN,uid,hold,tick,reset,blocked,courtIds,levels,validSkill,validRating,proGrades,flashGrade,flashGrades,assessed,sexCode,fixed,check,validate,begin,finish,relations,eligibility,buildGroups,draw,loadAdvice,constraints,project,forecast};
+
+})();
+if (typeof module!=='undefined')module.exports=R;

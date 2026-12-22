@@ -1,0 +1,1945 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#087953">
+<meta name="description" content="4 到 20 人、1 到 6 片场地。离线安排羽毛球单双打，管理休息、搭档和比分。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect fill='%23078459' width='40' height='40' rx='10'/%3E%3Cpath fill='white' d='M5 23l10 10 18-14-12-12ZM4 25a7 7 0 0 0 9 9Z'/%3E%3C/svg%3E">
+<title>羽毛球多人轮转助手</title>
+<style>
+*{box-sizing:border-box}
+:root{--paper:#f4f7f6;--green:#087953;--forest:#08583f;--ink:#162e28;--muted:#687e76;--line:#dde7e2;--tint:#e7f6ef;--orange:#ff702f;--red:#bd422d;--shadow:0 3px 9px #133b2805,0 1px 2px #132d2405;--safe:env(safe-area-inset-bottom,0px);font-family:Inter,"SF Pro Display","PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC",Arial,sans-serif;font-size:14px;color:var(--ink);background:var(--paper);font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
+body,h1,h2,h3,p{margin:0}body{min-width:310px;line-height:1.6}html{scrollbar-gutter:stable}
+button,a,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;white-space:nowrap;background:transparent;border:0;padding:0;touch-action:manipulation}
+button:disabled{opacity:.44;cursor:not-allowed}
+button,a{transition:background .14s,color .14s,box-shadow .14s,transform .14s}
+button:active:not(:disabled){transform:scale(.975)}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #55bca6;outline-offset:3px}
+svg{display:block;flex-shrink:0}.ic{width:18px;height:18px;display:inline-block;vertical-align:middle;stroke:currentColor;stroke-width:1.85;stroke-linejoin:round;stroke-linecap:round;fill:none}
+b,strong{font-weight:650}h1{font-size:28px;letter-spacing:-.65px;line-height:1.35}h2{font-size:20px;letter-spacing:-.3px;line-height:1.5}h3{font-size:16px;line-height:1.5}
+small,.sm{font-size:12px}.minor{font-size:13px}.muted,small{color:var(--muted)}.ok{color:var(--green)}.danger{color:var(--red)}.warn{color:#ac5018}.center{text-align:center}.end{justify-content:flex-end}.bold{font-weight:650}
+.row,.wrap,.spread,.btn,.tag,.brand,.item,.tools,.navbtn,.ico,.link{display:flex;align-items:center;gap:9px}
+.wrap{flex-wrap:wrap}.spread{justify-content:space-between}.grow{flex:1;min-width:0}.ell{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.stack{display:grid;gap:14px}.stack>*{min-width:0}.row>*{min-width:0}.right{margin-left:auto}.tight{gap:5px}.gap{gap:16px}.mb{margin-bottom:16px}.mt{margin-top:16px}.pt{padding-top:14px}.split{border-top:1px solid var(--line)}.hide{display:none!important}
+.btn{min-height:41px;justify-content:center;padding:9px 16px;gap:7px;font-weight:600;border:1px solid #d9e4de;border-radius:10px;color:#304f45;background:#fff;line-height:1.35}
+.btn.small{min-height:34px;padding:7px 11px;font-size:13px;gap:5px;border-radius:9px}
+.btn.primary{background:var(--green);color:#fff;border-color:transparent;box-shadow:0 2px 3px #0b80431c}
+.btn.go{background:var(--orange);color:#fff;border-color:transparent;box-shadow:0 2px 4px #ff682326;padding-inline:19px}
+.btn.faint{background:var(--tint);color:var(--green);border-color:transparent}
+.btn.light{background:#ffffffce;color:var(--forest);border-color:#ffffffda}
+.btn.bad{background:#fff3f0;color:var(--red);border-color:#f5d5cc}
+.ico{justify-content:center;border-radius:9px;min-width:34px;min-height:34px;color:#647b71}
+.ico .ic{width:19px;height:19px}
+.link{font-weight:600;color:var(--green);font-size:13px;gap:5px;min-height:32px;justify-content:center}
+.link .ic,.small .ic,.muted .ic,.meta .ic{width:16px;height:16px}
+.tag{display:inline-flex;justify-content:center;font-size:12px;line-height:1.3;font-weight:550;gap:5px;border-radius:6px;color:var(--green);background:var(--tint);padding:5px 8px;white-space:nowrap}
+.tag.orange{color:#ab501e;background:#ffefe5}.tag.gray{color:#60746c;background:#eef3f1}.tag.blue{color:#306b98;background:#eaf3fb}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;flex-shrink:0}
+#top{background:#fff;border-bottom:1px solid var(--line)}
+.hd,main,#banner{width:min(1320px,94%);margin:auto}
+.hd{display:flex;align-items:center;gap:32px;min-height:70px}
+.brand{font-size:19px;font-weight:800;letter-spacing:-.5px;color:#102f26;gap:10px}
+.logo{width:36px;height:36px}
+.hd nav{display:flex;align-self:stretch;gap:clamp(8px,1.6vw,30px);margin:0 auto}
+.navbtn{position:relative;color:#5e746c;justify-content:center;font-size:15px;font-weight:550;padding:0 7px;gap:7px}
+.navbtn.active{color:var(--green);font-weight:700}
+.navbtn.active:after{content:"";position:absolute;bottom:0;background:#079563;height:3px;left:4px;right:4px;border-radius:4px 4px 0 0}
+.hd .tools{gap:14px}.saved{font-size:12px;color:var(--muted);gap:6px}.saved .ic{width:17px;color:var(--green)}
+#mobile{display:none}
+main{padding:24px 0 60px}
+.hero{position:relative;display:flex;align-items:center;background:linear-gradient(105deg,#e2f5e9,#d0f0de 64%,#b9ead2);border-radius:19px;isolation:isolate;overflow:hidden;min-height:148px;padding:23px 30px;color:#103f31}
+.heroArt{overflow:visible;pointer-events:none;position:absolute;height:100%;width:58%;right:0;top:0;z-index:-1}
+.heroText{max-width:74%;min-width:0}
+.hero h1{font-size:29px;letter-spacing:-.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero .ico{color:#36725e;min-width:30px;min-height:30px}
+.hero .ico .ic{width:17px}
+.hero .tag{background:#fff9;color:#33775e}
+.meta{font-size:14px;color:#365f50;display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin-top:10px}
+.meta .row{gap:6px}.meta em{height:12px;width:1px;background:#384e3e38}.meta button{font-weight:550;gap:4px}
+.hero .link{font-size:13px;padding:4px 10px;min-height:29px;border-radius:7px;background:#ffffffac}
+.topbar{min-height:82px;gap:14px;padding:18px 0;flex-wrap:wrap}
+.topbar h2{font-size:22px;font-weight:750}.topbar .tools{margin-left:auto}.topbar .tag{border-radius:15px;padding:6px 10px}.topbar .ico{border:1px solid var(--line);background:white;width:41px;height:41px}
+.topbar .title{gap:12px}
+.pageHead{margin:4px 0 22px}.pageHead h1{font-size:26px}.pageHead p{margin-top:4px;color:var(--muted)}
+.dashboard{display:grid;grid-template-columns:minmax(0,1fr) 314px;gap:20px;align-items:start}
+.courts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:18px}
+.courts.one{grid-template-columns:1fr}
+.panel,.card{background:#fff;border-radius:17px;border:1px solid var(--line);box-shadow:var(--shadow);min-width:0}
+.panel{padding:21px}.card{padding:16px}
+.cardtop{margin:0 1px 14px}.courtNo{font-size:17px;letter-spacing:-.4px;font-weight:750}.courtNo .ic{width:21px;height:21px;color:var(--green)}
+.cardtop .ico{min-width:25px;min-height:30px}
+.timer{font-family:Inter,"Segoe UI",Arial,sans-serif;letter-spacing:.3px;font-size:14px;font-weight:550;color:var(--muted);gap:5px}
+.timer.running{color:var(--green)}.timer .ic{width:16px;height:16px}
+.field{width:100%;min-width:0;position:relative;background:linear-gradient(130deg,#108557,#08744f 47%,#0a805b);color:#fff;border-radius:12px;overflow:hidden;min-height:205px;aspect-ratio:1.88;display:flex;align-items:stretch;justify-content:space-between;padding:2.6% 4%;isolation:isolate}
+.lines{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.team{display:flex;width:45%;flex-direction:column;justify-content:space-evenly;align-items:center;z-index:1}
+.athlete{display:flex;align-items:center;flex-direction:column;color:white;text-shadow:0 1px 2px #002a1854;max-width:92%;line-height:1.45;min-height:48px;justify-content:center}
+.athlete b{display:flex;gap:6px;align-items:center;font-size:clamp(16px,1.32vw,20px);background:#fff;color:#153e30;min-width:92px;max-width:100%;padding:5px 13px 5px 10px;box-shadow:0 2px 5px #042a2440;border-radius:10px;justify-content:center;text-shadow:none}
+.athlete b:before{content:"";width:7px;height:7px;background:#11b778;border-radius:50%;flex-shrink:0}
+.team:last-child .athlete b:before{background:#ff8b42}
+.athlete span.note{opacity:.96;font-size:11px;margin-top:4px;letter-spacing:.2px;background:#08704ba8;padding:0px 5px;border-radius:5px}
+.net{display:flex;align-items:center;justify-content:center;border-radius:50%;position:absolute;left:50%;top:50%;width:37px;height:37px;transform:translate(-50%,-50%);background:#0a593f;border:1px solid #ffffffa3;color:#fff;font-family:Arial;font-size:14px;font-weight:800;font-style:italic;letter-spacing:-.5px;box-shadow:0 2px 6px #00291826}
+.net.score{width:auto;border-radius:12px;padding:6px 10px;background:#163d33;border-color:#fff;color:white;gap:4px;font-size:17px;font-style:normal}
+.soon .ico{min-height:22px;min-width:24px}.soon{display:flex;align-items:center;font-size:12px;color:var(--muted);gap:8px;padding:14px 1px;min-height:49px}.soon b{font-size:12px;flex-shrink:0;color:#62796e}.soon>span{color:#3d534b}.soon .ic{height:15px;width:15px;flex-shrink:0}.soon .link{min-height:21px}
+.cardActions{display:flex;gap:9px}.cardActions .btn{flex:1;padding-inline:7px;font-size:13px;min-height:39px}.cardActions .btn:only-child{background:#f3f8f5;border-color:#e4eee8;color:#32614e}
+.one .field{aspect-ratio:2.4;max-height:390px;width:100%}.one .athlete b{font-size:22px;min-width:120px;padding:7px 17px}.one .athlete span.note{font-size:13px}
+.emptyCourt{border-radius:12px;background:repeating-linear-gradient(135deg,#f2f7f4,#f2f7f4 13px,#f0f6f3 13px,#f0f6f3 26px);min-height:218px;display:grid;place-content:center;text-align:center;padding:24px}
+.emptyCourt .ic{width:32px;height:32px;margin:0 auto 12px;color:#719285}.emptyCourt p{max-width:290px;font-size:13px;margin-top:7px;color:var(--muted)}
+.queue{padding:18px 19px}.queue h3{font-size:17px}.queue h3 .ic{color:var(--green);width:20px;height:20px}
+.qgroup{margin-top:14px;border-top:1px solid #e9efeb;padding-top:13px}
+.qgroup .item{width:100%;padding:8px 0;text-align:left;gap:11px;border-radius:8px}
+.qgroup .item:last-child{padding-bottom:2px}
+.qgroup .item .ic{color:#96a79f;width:16px}
+.qt{font-size:13px;color:#5d756c;font-weight:600;display:flex;gap:7px;align-items:center;margin-bottom:6px}
+.qt:only-child{margin-bottom:1px}
+.qt .ic{width:16px;height:16px}
+.avatar{display:inline-flex;align-items:center;justify-content:center;width:35px;height:35px;font-size:14px;color:#19704d;background:#ddf4e6;border-radius:50%;font-weight:650;flex-shrink:0}
+.av1{color:#276991;background:#e0effb}.av2{color:#a24c26;background:#ffebde}.av3{color:#7453a0;background:#eee7fc}.av4{color:#977326;background:#faf0ce}.av5{color:#b44e71;background:#ffe4ec}
+.item b{display:block;font-size:14px}.item small{display:block;margin-top:1px}
+.info{display:flex;align-items:flex-start;gap:10px;border-radius:12px;color:#356553;background:#e6f3eb;padding:13px 15px;font-size:13px}.info>.ic{margin-top:2px;width:17px;height:17px}.info.att{background:#fff3e5;color:#904618}.info .link{color:inherit;text-decoration:underline;min-height:24px}.info.bad{background:#fff0ee;color:var(--red)}
+.actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+.ruleline{display:flex;align-items:center;gap:10px 22px;flex-wrap:wrap;color:#537167;font-size:13px;padding:16px 19px}
+.ruleline .row{gap:7px}.ruleline .ic{color:#669284}.ruleline .link{margin-left:auto}
+.big .hd,.big #mobile,.big .hero,.big .below,.big .ruleline{display:none}
+.big main{width:96%;padding:0 0 20px}.big .dashboard{grid-template-columns:1fr}.big .courts{grid-template-columns:repeat(auto-fit,minmax(min(425px,100%),1fr))}
+.big .queue{display:flex;gap:25px;flex-wrap:wrap;align-items:center}.big .queue .qgroup{display:flex;gap:18px;margin:0;border:0;padding:0;align-items:center;flex-wrap:wrap}.big .item{width:auto;padding:4px}.big .item b{font-size:20px}.big .athlete b{font-size:clamp(23px,2.8vw,54px);min-width:110px}.big .athlete span.note{font-size:15px}.big .field{min-height:265px}.big .soon,.big .soon b{font-size:16px}.big .cardtop .courtNo,.big .timer{font-size:22px}
+input,textarea,select{border:1px solid #ceded7;border-radius:9px;padding:9px 11px;background:white;min-width:0;width:100%;line-height:1.45;min-height:42px}
+input[type=checkbox],input[type=radio]{accent-color:var(--green);width:17px;height:17px;min-height:0;flex-shrink:0}
+input[type=range]{padding:0;accent-color:var(--green);min-height:28px}
+textarea{resize:vertical;display:block}
+label{display:grid;gap:6px;min-width:0;font-size:13px;font-weight:580;color:#38594c}
+label input,label select,label textarea{font-size:14px;font-weight:450;color:var(--ink)}
+label small{font-weight:400}
+.check{display:flex;align-items:center;gap:7px;cursor:pointer;line-height:1.6}
+.two,.three,.four,.roster,.summary,.subgrid{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.three{grid-template-columns:repeat(3,minmax(0,1fr))}.four,.summary{grid-template-columns:repeat(4,minmax(0,1fr))}.subgrid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:start;gap:18px}
+.roster{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.person{display:flex;flex-direction:column;gap:13px;padding:17px}
+.person .avatar{width:41px;height:41px;font-size:17px}
+.person .actions .btn{flex:1}
+.summary .metric{background:white;border:1px solid var(--line);padding:15px 17px}.metric{border-radius:12px;background:#f3f7f5;padding:10px 13px;min-width:0}
+.metric strong{font-size:22px;font-weight:700;display:block;line-height:1.3;overflow-wrap:anywhere}
+.metric small{font-size:12px}.metric .ok{font-size:19px}
+.sectionTitle{font-size:17px;display:flex;align-items:center;gap:9px}.sectionTitle .ic{color:var(--green)}
+.selectrow{border-radius:10px;padding:4px;background:#edf3f0;display:flex;gap:4px}
+.selectrow button{padding:7px 12px;color:#60796e;flex:1;font-weight:550;border-radius:7px;font-size:13px}
+.selectrow .on{color:var(--forest);background:#fff;box-shadow:0 2px 5px #193f3212}
+details{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+summary{cursor:pointer;line-height:1.5;padding:14px;display:flex;align-items:center;gap:8px;font-weight:600;background:#f8faf9}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"";border:solid currentColor;border-width:0 1.8px 1.8px 0;height:6px;width:6px;transform:rotate(45deg);margin-left:auto;margin-right:4px}
+details[open] summary:after{transform:rotate(225deg)}
+details>div{padding:15px}
+.dialogbody details{background:#fff}
+dialog{border:0;padding:0;color:var(--ink);border-radius:19px;width:min(530px,94vw);overflow:hidden;box-shadow:0 25px 95px #03241633;max-height:calc(100dvh - 42px)}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#082a2280;backdrop-filter:blur(3px)}
+.dialoghead,.dialogfoot{display:flex;align-items:center;padding:15px 22px;gap:10px;flex-shrink:0}
+.dialoghead{justify-content:space-between;border-bottom:1px solid var(--line)}
+.dialoghead h2{font-size:18px;overflow-wrap:anywhere}.dialogfoot{border-top:1px solid var(--line);justify-content:flex-end;flex-wrap:wrap}
+.dialogbody{padding:20px 22px;overflow:auto;overscroll-behavior:contain}
+.dialogbody p,.blurb{font-size:14px;line-height:1.8;color:#516a60;overflow-wrap:anywhere}
+.dialogbody .line{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.dialogbody .listbtn{text-align:left;display:flex;align-items:center;width:100%;gap:12px;padding:11px;border-radius:11px;white-space:normal}
+.listbtn>.ic{color:var(--green);width:22px;height:22px}
+.dialogbody .listbtn b,.dialogbody .listbtn small{display:block}.listbtn .ic:last-child{color:#93a89e;width:17px}
+body:has(dialog[open]){overflow:hidden}
+#toast{position:fixed;bottom:calc(32px + var(--safe));left:50%;transform:translate(-50%,25px);z-index:20;background:#103b2f;color:#fff;max-width:min(90%,530px);width:max-content;padding:11px 18px;line-height:1.65;border-radius:12px;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .16s,transform .16s;box-shadow:0 2px 12px #00150b22;font-size:14px}
+#toast.show{visibility:visible;opacity:1;transform:translate(-50%,0)}
+#formError{padding:8px 22px;background:#ffefe9;color:var(--red);font-size:13px}
+#formError:empty{display:none}
+#banner:not(:empty){padding-top:12px}
+.sheet{overflow:auto;max-height:70vh;border-radius:10px;border:1px solid var(--line);scrollbar-width:thin}
+table{width:100%;border-collapse:separate;border-spacing:0;white-space:nowrap;font-size:13px;text-align:center}
+th,td{padding:12px 13px;border-bottom:1px solid #ecf1ee;background:#fff}
+th{background:#f2f7f4;color:#4b6c5e;position:sticky;top:0;z-index:2;font-weight:600}
+tr:last-child td{border-bottom:none}
+td:first-child,th:first-child{position:sticky;left:0;box-shadow:1px 0 #e7eee8;text-align:left;font-weight:600;z-index:1;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+th:first-child{z-index:3}
+td.played{background:#e4f6ed;color:#007548;font-weight:600}.mutecell{background:#f5f7f6;color:#adbbb4}td.fresh{background:#fff4e4;color:#aa5918}
+.historyRest{font-size:12px;border:0;color:var(--muted)}.historyRest summary{padding:6px 10px}.historyRest>div{padding:8px}.matchrow{display:grid;grid-template-columns:90px 1fr 55px 1fr auto;align-items:center;gap:10px;border-top:1px solid #edf2f0;padding:11px 0;overflow-wrap:anywhere}
+.matchrow .left{text-align:right}.matchrow .mid{color:var(--green);font-weight:700;text-align:center}
+.roundhead{margin-bottom:12px}
+.wraptext{white-space:normal;overflow-wrap:anywhere}
+.courtEdit{border:1px solid var(--line);border-radius:11px;padding:13px;background:#fcfdfc}
+.scoreEntry input{text-align:center;font-weight:700;font-size:32px;padding:5px}
+.scoreEntry .btn{flex:1;min-width:0}
+.preview{max-width:100%;border-radius:11px;display:block;margin:auto}
+#fileIn{display:none}
+@media(hover:hover){
+.btn:hover:not(:disabled),.ico:hover:not(:disabled),.qgroup .item:hover,.listbtn:hover{background:#eef6f1;color:var(--forest)}
+.btn.primary:hover:not(:disabled){background:#006643;color:white}.btn.go:hover:not(:disabled){background:#ed5e1f;color:white}
+.navbtn:hover,.link:hover{color:#0a9c69}
+.athlete:hover b{background:#e7ffef}
+}
+@media(min-width:1500px){.dashboard{grid-template-columns:minmax(0,1fr) 338px}.hero{min-height:155px}}
+@media(max-width:1210px){.dashboard{grid-template-columns:minmax(0,1fr) 278px;gap:14px}.courts{gap:13px}.card{padding:13px}.hd{gap:13px}.hd nav{gap:7px}.hd .saved{display:none}.athlete b{min-width:77px}.queue{padding:16px}.field{min-height:198px}.cardActions .btn{padding-inline:6px}.cardtop .row{gap:6px}.cardtop .tag{font-size:11px;padding:5px 6px}.topbar .tools{gap:7px}.topbar .btn{padding-inline:13px}.courtNo{font-size:16px}.heroArt{width:64%}}
+@media(max-width:1030px){.dashboard{grid-template-columns:1fr}.queue .rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 22px}.queue .qgroup .item{padding-bottom:8px}.hd nav .navbtn{font-size:14px;margin:0 3px;padding:0 3px}.navbtn .ic{width:17px}.hd .tools{gap:6px}.hd .brand{font-size:17px}.hd .logo{width:32px}.hero{padding-left:25px;min-height:135px}.topbar .tools .btn{padding-inline:11px}.card{padding:15px}.field{min-height:206px}.subgrid{grid-template-columns:1fr}.three{gap:10px}}
+@media(max-width:840px){
+:root{font-size:14px}
+.hd{min-height:59px;justify-content:space-between}.hd nav{display:none}.hd .brand{font-size:17px}
+#mobile{position:fixed;left:0;bottom:0;background:#fffffffa;border-top:1px solid var(--line);display:flex;z-index:5;align-items:stretch;height:calc(63px + var(--safe));padding:0 6px var(--safe);width:100%;justify-content:space-evenly;box-shadow:0 -3px 12px #132d2404}
+.navbtn{flex-direction:column;flex:1;gap:2px;font-size:11px}.navbtn .ic{width:21px;height:21px}.navbtn.active:after{display:none}
+main{padding:16px 0 calc(86px + var(--safe))}#toast{bottom:calc(80px + var(--safe))}
+.hero h1{font-size:25px}.heroArt{right:-3%;width:60%}.meta{gap:11px;font-size:13px}
+.topbar{min-height:68px;padding:14px 0;gap:10px}.topbar h2{font-size:19px}.topbar .tools .btn{font-size:13px;padding:8px 10px;min-height:38px}.topbar .ico{width:38px;height:38px}
+.topbar .title{gap:8px}.topbar .tag{font-size:11px}.topbar .tools .deskLabel{display:none}
+.btn,.btn.small{touch-action:manipulation}.pageHead{flex-wrap:wrap;gap:14px}.pageHead h1{font-size:23px}.panel{padding:16px}.queue .rows{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:12px}
+}
+@media(max-width:740px){.courts{grid-template-columns:1fr}.one .field,.field{aspect-ratio:2.12;min-height:202px;max-height:300px;width:100%}.one .athlete b,.athlete b{font-size:19px;min-width:98px}.card{padding:15px}.heroArt{width:56%;right:-2%}.hero{min-height:122px;padding:20px}.heroText{max-width:69%}.meta{gap:8px}.meta .ic{width:15px}.hero h1{font-size:23px}.topbar .go{padding:9px 13px}.matchrow{grid-template-columns:auto 1fr 39px 1fr auto;gap:7px;font-size:13px}.ruleline{gap:8px 15px}.topbar .tools .desk{display:none}.three{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){
+html{scrollbar-gutter:auto}.hd,main,#banner{width:calc(100% - 28px)}
+main{padding-top:13px}.hd{min-height:57px;gap:4px}.hd .logo{width:31px;height:31px}.hd .brand{font-size:16px;gap:7px}.hd .tools{gap:5px}.hd .tools>.btn{font-size:12px;padding-inline:9px;min-height:33px}.hd .tools>.ico{min-width:30px}
+.hero{border-radius:15px;min-height:119px;padding:15px 16px}.heroText{max-width:82%}.hero h1{font-size:21px}.hero .link{font-size:12px;padding:3px 7px;min-height:25px}.hero .tag{font-size:10px;padding:4px}.hero .row{gap:4px}.hero .ico{min-width:24px}.meta{font-size:12px;gap:7px;margin-top:8px}.meta .row{gap:3px}.meta .ic{width:13px;height:13px}.meta em{height:10px}.heroArt{width:57%;right:-13%;opacity:.94}
+.topbar{gap:6px;flex-wrap:nowrap;padding:13px 0;min-height:62px}.topbar h2{font-size:18px;white-space:nowrap}.topbar .title{gap:7px}.topbar .tools{gap:6px}.topbar .tools>.btn,.topbar .tools>.ico{min-height:36px}.topbar .tools .ico{min-width:34px;width:34px;height:36px}.topbar .tools .btn{font-size:12px;padding:8px 10px;gap:5px}.topbar .tools .btn .ic{width:15px;height:15px}.topbar .tools .hidePhone,.hidePhone{display:none}.topbar .tag{padding:5px 6px}
+.field,.one .field{aspect-ratio:1.85;min-height:183px}.athlete b,.one .athlete b{min-width:82px;font-size:16px;padding:5px 10px}.one .athlete span.note,.athlete span.note{font-size:11px;margin-top:2px}.net{width:34px;height:34px;font-size:13px}.cardtop{margin-bottom:11px}.card{padding:13px}.card,.panel{border-radius:14px}.cardtop .tag{font-size:12px}.cardtop .timer{font-size:13px}.courtNo{font-size:16px}.soon{padding:11px 0;min-height:44px}.cardActions .btn{min-height:38px}
+.ruleline{font-size:12px;gap:5px 13px;padding:12px}.ruleline .row{gap:5px}.ruleline .ic{width:15px;height:15px}.ruleline .link{font-size:12px}
+.stack{gap:12px}.dialoghead,.dialogbody,.dialogfoot{padding:15px 16px}.dialogfoot{padding-bottom:calc(15px + var(--safe))}.dialogfoot .btn{padding-inline:13px}
+dialog{max-height:94dvh;width:100%;margin:auto auto 0;border-radius:19px 19px 0 0}
+input,textarea,select,label input,label select,label textarea{font-size:16px}
+.two,.three,.four{gap:11px}.four,.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.summary{gap:9px}.panel{padding:15px}.qgroup .item{gap:8px}.queue .rows{grid-template-columns:1fr}.qgroup .item small{display:inline}.tag{max-width:100%}
+.metric{padding:10px}.metric strong{font-size:19px}.pageHead{margin:3px 0 16px}.pageHead h1{font-size:22px}.pageHead p{font-size:12px}.pageHead .actions{gap:7px}.actions .btn{font-size:13px;padding-inline:10px}
+.matchrow{grid-template-columns:1fr 39px 1fr auto;gap:6px}.matchrow>:first-child{grid-column:1/-1}.matchrow .left{text-align:left}.roundhead{flex-wrap:wrap}.selectrow button{padding:7px 8px}.info{padding:11px 12px}.item small{font-size:11px}.big .field{min-height:220px}.big .athlete b{min-width:85px;font-size:20px}
+}
+@media(max-width:380px){.topbar .tag{display:none}.heroArt{width:53%;right:-12%;opacity:.78}.heroText{max-width:88%}.hero{padding:14px}.hero h1{font-size:20px}.meta{gap:6px}.meta .ic{display:none}.card{padding:11px}.cardActions .btn{font-size:12px}.two{gap:8px}.dialoghead,.dialogbody,.dialogfoot{padding-inline:13px}.btn{padding-inline:11px}.net.score{font-size:14px}.athlete b,.one .athlete b{min-width:73px;padding-inline:7px}.hd .tools>.btn{padding-inline:7px}}
+.field .team{min-width:0}.card .cardtop .timer{white-space:nowrap}.athlete span.note{white-space:nowrap}
+.mobileOnly,.quickQueue{display:none}
+@media(max-width:1030px){.heroArt{width:72%;right:0;top:0}.quickQueue{display:flex}.topbar .title>.tag{display:none}}
+@media(max-width:840px){.heroArt{width:78%}.hero .meta{max-width:100%}.heroText{max-width:61%}}
+@media(max-width:740px){.heroArt{width:90%;right:-3%}.heroText{max-width:73%}.flight{transform:translate(35px,-12px)}}
+@media(max-width:560px){
+ .newGroup{grid-template-columns:1fr 1fr}.newGroup select{width:100%}
+ .hero{padding:14px 15px}.hero h1{max-width:calc(100% - 86px)}
+ .heroArt{width:94%;top:-10%;right:-3%;opacity:1}
+ .flight{transform:translate(52px,-38px)}
+ .mobileOnly{display:flex}.topbar .title{gap:6px}.quickQueue{font-size:12px;border:0;min-height:32px;padding-inline:1px}.quickQueue .ic{width:13px}
+ .heroText{max-width:81%}.hero .meta{max-width:100%}
+ .mobileOnly.actions{gap:18px;padding-inline:2px}
+ .card .soon{min-height:43px}.cardActions .btn{min-height:39px}
+}
+@media(max-width:380px){.quickQueue{font-size:11px}.quickQueue .ic{display:none}.topbar .title{gap:5px}.heroArt{top:-10%;width:92%;right:-3%}.flight{transform:translate(102px,-40px)}.hero .meta{gap:5px}.heroText{max-width:80%}.hero h1{max-width:calc(100% - 65px);font-size:19px}}
+@media(max-width:350px){.quickQueue{display:none}.hero .row{gap:2px}.hero .link{font-size:11px;padding-inline:6px}}
+@media(max-width:560px){.heroText{width:100%}.hero .meta{gap:6px}.heroText h1{max-width:calc(100% - 90px)}}
+@media(max-width:350px){.heroText h1{max-width:calc(100% - 76px);font-size:18px}.heroText{max-width:83%}.hero .tag{font-size:10px}.hero .ico{min-width:22px}}
+@media(max-width:560px){
+  .queue,.queue .qgroup,.queue .rows,.queue .item,.big .queue .item{min-width:0;max-width:100%}
+  .big .queue .rows,.queue .rows{grid-template-columns:minmax(0,1fr);width:100%}
+  .big .queue .qgroup{gap:4px;width:100%}.big .queue{gap:12px}
+  .big .queue .item{width:100%}.big .queue .item b{font-size:17px}
+  .topbar .title{min-width:0;flex-shrink:0}.topbar .tools>.btn{padding-inline:8px}
+  .topbar .tools>.ico{min-width:32px;width:32px}
+}
+@media(max-width:395px){.topbar .title h2{font-size:17px}.topbar .title>.quickQueue .ic{display:none}.topbar .tools{gap:5px}.topbar .quickQueue{font-size:11px}}
+@media(max-width:358px){.big .topbar .tools>.btn{padding-inline:6px}.topbar .tools>.btn.go .ic{display:none}.topbar .title h2{font-size:16px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+</style>
+</head>
+<body>
+<header id="top"></header>
+<div id="banner" role="status"></div>
+<main id="main"></main>
+<nav id="mobile" aria-label="页面导航"></nav>
+<dialog id="modal" aria-labelledby="modalTitle"></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript>需要在浏览器中启用 JavaScript 才能排场。请用系统浏览器打开这个 HTML 文件。</noscript>
+<script>
+'use strict';
+const R = (()=>{
+  const MIN=60000;
+  const copy=o=>JSON.parse(JSON.stringify(o));
+  const ids=g=>g.teams.flat();
+  const key=(a,b)=>a<b?a+'-'+b:b+'-'+a;
+  const byId=(s,id)=>s.players.find(p=>p.id===+id);
+  const live=s=>Object.values(s.running);
+  const occupied=s=>new Set(live(s).flatMap(ids));
+  const people=s=>s.players.filter(p=>p.status==='ready');
+  const courtIds=s=>s.cfg.courts.map((c,i)=>c.mode==='off'?-1:i).filter(i=>i>=0);
+  const court=(mode='d')=>({mode,d:['*'],s:'*'});
+  const defaults=()=>({mode:'sync',fair:'games',pref:'social',balance:18,rest:'queue',mins:5,max:3,duration:15,courts:[court()]});
+  const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+  function create(title='我的羽球局',cfg=defaults(),now=Date.now()){
+    return {version:1,id:uid(),title,created:now,updated:now,demo:false,started:0,cfg:copy(cfg),players:[],next:1,rules:{},history:[],running:{},round:1,wave:null,plan:[],seed:Math.floor(Math.random()*1e9),clock:null,serial:1};
+  }
+  const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+  function credit(s,p,now) {
+    const others=people(s).filter(x=>x!==p);
+    if(!others.length)return;
+    const inGame=live(s);
+    p.credit=mean(others.map(x=>x.games+x.credit+(inGame.some(g=>ids(g).includes(x.id))?1:0)))-p.games;
+    p.timeCredit=mean(others.map(x=>x.ms+x.timeCredit+(inGame.find(g=>ids(g).includes(x.id))?s.cfg.duration*MIN:0)))-p.ms;
+  }
+  function add(s,v,now=Date.now()){
+    const p={id:s.next++,name:String(v.name).trim(),sex:v.sex||'U',skill:+v.skill||0,play:v.play||'a',insert:v.insert!==false,
+      status:'ready',joined:now,hold:null,last:-1,finished:0,idle:now,wait:0,rests:0,skips:0,games:0,singles:0,ms:0,peak:0,streak:0,credit:0,timeCredit:0,prev:0};
+    if(s.started)credit(s,p,now);
+    s.players.push(p);return p;
+  }
+  function reset(p,now){
+    p.hold=null;
+    if(p.streak>0){p.streak=0;p.rests++}
+  }
+  function hold(s,p,mode,now=Date.now(),mins=s.cfg.mins){
+    if(mode==='skip'){
+      const c=p.last>=0&&courtIds(s).includes(p.last)?p.last:courtIds(s)[0];
+      if(c==null)return false;
+      p.hold={type:'skip',c,after:s.serial-1};
+    } else if (mode==='clock') p.hold={type:'clock',until:now+mins*MIN};
+    else if(mode==='away'||mode==='gone'){
+      if(s.started)p.wait+=Math.max(0,now-p.idle);
+      p.status=mode;p.hold=null;p.idle=now;
+    } else if(mode==='resume'){
+      if(p.status!=='ready'){credit(s,p,now);p.status='ready';p.idle=now}
+      p.hold=null;
+    } else if(mode==='clear')reset(p,now);
+    else p.hold=null;
+    return true;
+  }
+  function tick(s,now=Date.now()){
+    let change=false;
+    if(s.clock&&s.clock<=now){
+      s.clock=null;change=true;
+      // A full group break substitutes for automatic skips only.
+      for(const p of people(s))if(!p.hold||p.hold.auto)reset(p,now);
+    }
+    const busy=occupied(s);
+    for(const p of people(s)){
+      if(busy.has(p.id))continue;
+      if(p.hold?.type==='clock'&&p.hold.until<=now||
+         !p.hold&&p.streak&&p.finished&&now-p.finished>=s.cfg.mins*MIN){
+        reset(p,now);change=true;
+      }
+    }
+    return change;
+  }
+  const blocked=(s,p,extra=false)=>p.status!=='ready'||!!p.hold&&!(extra&&p.hold.auto)||!extra&&p.streak>=s.cfg.max;
+  const levels=s=>mean(people(s).map(p=>p.skill).filter(Boolean))||5;
+  function teamSex(team){
+    if(team.some(p=>p.sex==='U'))return 'U';
+    return team[0].sex===team[1].sex?team[0].sex:'X'
+  }
+  function sexCode(t){
+    if(t[0].length===1)return teamSex(t.flat());
+    let a=teamSex(t[0]),b=teamSex(t[1]);
+    return 'MFXU'.indexOf(a)<='MFXU'.indexOf(b)?a+b:b+a;
+  }
+  function fixed(s){
+    const out={};
+    for(const [k,v] of Object.entries(s.rules))if(v==='fix'){
+      const [a,b]=k.split('-').map(Number);out[a]=b;out[b]=a;
+    }
+    return out
+  }
+  function legalPair(s,f,a,b){
+    return s.rules[key(a.id,b.id)]!=='ban'&&(!f[a.id]||f[a.id]===b.id)&&(!f[b.id]||f[b.id]===a.id);
+  }
+  function check(s,g,used=new Set(),extra=false,structural=false) {
+    const c=s.cfg.courts[g.c],single=g.teams[0].length===1;
+    if(!c||c.mode==='off')return '该场地已关闭';
+    if(g.teams.length!==2||g.teams.some(t=>t.length!==(single?1:2)))return '请填写完整的两队';
+    if(g.insert&&(!single||c.mode!=='d')||single&&c.mode==='d'&&!g.insert||!single&&c.mode==='s')return '比赛项目与场地设置不符';
+    const f=fixed(s),seen=new Set(used),busy=occupied(s);
+    const ts=g.teams.map(t=>t.map(id=>byId(s,id)));
+    for(const p of ts.flat()){
+      if(!p)return '名单中有已删除的球员';
+      if(seen.has(p.id))return p.name+' 重复上场，请更换球员';
+      seen.add(p.id);
+      if(!structural){
+        if(busy.has(p.id))return p.name+' 正在另一场比赛';
+        if(p.status!=='ready')return p.name+' 暂离或已退场';
+        if(blocked(s,p,extra))return p.name+' 正在休息或已达到连打上限';
+      }
+      if(single&&p.play==='d'||!single&&p.play==='s')return p.name+' 的项目意愿不符';
+      if(g.insert&&!p.insert)return p.name+' 不接受临时单打';
+    }
+    if(!single)for(const [a,b] of ts){
+      if(!legalPair(s,f,a,b))return '请检查 '+a.name+' 和 '+b.name+' 的固定或禁止搭档限制';
+    }
+    let code=sexCode(ts);
+    if(single?c.s!=='*'&&c.s!==code:!c.d.includes('*')&&!c.d.includes(code))return '性别组合不符合场地规则，请检查未设置性别的球员';
+    return '';
+  }
+  function validate(s,games,extra=false){
+    const used=new Set(),courts=new Set();
+    if(!games.length)return '没有可开始的对阵';
+    if(s.clock)return '集体休息中，请先结束休息';
+    if(s.cfg.mode==='sync'&&s.wave)return '请先结束当前轮次';
+    for(const g of games){
+      if(s.running[g.c]||courts.has(g.c))return '该场地已有比赛';
+      courts.add(g.c);
+      const err=check(s,g,used,extra);if(err)return err;
+      ids(g).forEach(id=>used.add(id))
+    }
+    return ''
+  }
+  function begin(s,games,now=Date.now(),extra=false) {
+    tick(s,now);
+    const why=validate(s,games,extra);if(why)return why;
+    const sync=s.cfg.mode==='sync';
+    if(!s.started){s.started=now;for(const p of people(s))p.idle=now}
+    const assigned=new Set([...occupied(s),...games.flatMap(ids)]);
+    const bench=people(s).filter(p=>!assigned.has(p.id));
+    if(sync){
+      s.wave={ids:games.flatMap(ids),cs:games.map(g=>g.c),start:now,bench:bench.map(p=>p.id)};
+      if(s.plan[0]?.round===s.round)s.plan.shift();
+    }
+    for(const game of games){
+      const g={c:game.c,teams:copy(game.teams),insert:!!game.insert,over:!!extra,
+        start:now,bench:bench.map(p=>p.name),rnd:sync?s.round:s.history.filter(x=>x.c===game.c).length+1,sync,serial:s.serial++,score:null};
+      s.running[g.c]=g;
+      for(const id of ids(g)){
+        const p=byId(s,id);
+        p.wait+=Math.max(0,now-p.idle);p.hold=null;
+      }
+    }
+    return ''
+  }
+  function finish(s,c,now=Date.now(),score=undefined){
+    const g=s.running[c];if(!g)return false;
+    delete s.running[c];g.end=Math.max(g.start,now);
+    if(score!==undefined)g.score=score;
+    s.history.push(g);
+    const played=ids(g),busy=occupied(s);
+    for(const p of people(s)){
+      if(busy.has(p.id))continue;
+      if(played.includes(p.id)){
+        p.games++;p.streak++;p.peak=Math.max(p.peak,p.streak);
+        if(played.length===2)p.singles++;
+        p.ms+=g.end-g.start;p.finished=g.end;p.idle=g.end;p.last=g.c;
+        p.prev=g.teams.find(t=>t.includes(p.id)).find(x=>x!==p.id)||0;
+        if(p.streak>=s.cfg.max&&s.cfg.rest!=='queue'){
+          hold(s,p,s.cfg.rest,g.end);
+          if(p.hold){p.hold.auto=true;p.hold.after=g.serial}
+        }
+      }else if(p.hold?.type==='skip'&&p.hold.c===g.c&&g.serial>p.hold.after){
+        reset(p,g.end)
+      }else if(!p.hold&&p.last===g.c&&p.finished<=g.start&&p.streak)reset(p,g.end);
+    }
+    if(s.wave&&live(s).length===0){
+      for(const id of s.wave.bench||[]){
+        const p=byId(s,id);if(p?.status==='ready')p.skips=(p.skips||0)+1
+      }
+      for(const p of people(s))if(!p.hold&&!s.wave.ids.includes(p.id)&&p.finished<=s.wave.start&&p.streak)reset(p,now);
+      s.round++;s.wave=null;
+    }
+    tick(s,now);
+    return true
+  }
+  function relations(s){
+    const pairs={},opps={},quads={},splits={},wld={};
+    const inc=(o,k)=>o[k]=(o[k]||0)+1;
+    for(const p of s.players)wld[p.id]=[0,0,0];
+    for(const g of s.history){
+      const [a,b]=g.teams;
+      if(a.length===2){
+        inc(pairs,key(...a));inc(pairs,key(...b));
+        inc(quads,ids(g).sort((x,y)=>x-y).join(','));
+        inc(splits,[key(...a),key(...b)].sort().join('/'));
+      }
+      for(const x of a)for(const y of b)inc(opps,key(x,y));
+      if(g.score)for(let i=0;i<2;i++)for(const x of g.teams[i]){
+        const d=g.score[i]-g.score[1-i];
+        if(wld[x])wld[x][d===0?2:d>0?0:1]++;
+      }
+    }
+    return {pairs,opps,quads,splits,wld};
+  }
+// Keep only the best team split for each player set. Masks are local to
+  // this pool, so IDs from players who left do not consume any mask bits.
+  function catalog(s,pool,now,seed,rel=relations(s),info=false){
+    const f=fixed(s),avg=levels(s),cf=s.cfg;
+    const rank=[],single=[],doubles=[],pairs=[];
+    const social=cf.pref!=='random',b=cf.balance/100;
+    const n=pool.length,full=people(s).length;
+    const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+    const stats=pool.map(p=>cf.fair==='games'?p.games+p.credit:(p.ms+p.timeCredit)/(cf.duration*MIN));
+    const mid=mean(stats);
+    const five=full===5&&courtIds(s).length===1&&cf.max>=3&&s.history.slice(-2).some(g=>g.insert);
+    const lowSingle=Math.min(...pool.map(p=>p.singles));
+    for(let i=0;i<n;i++){
+      const p=pool[i];
+      let waiting=s.started?Math.max(0,(now-p.idle)/MIN/cf.duration):0;
+      // When the five-player group played a singles tie two games ago,
+      // rotate that extra load without letting anyone reach a fourth game.
+      const fatigue=p.streak>=2?(five?0:310*p.streak):0;
+      rank[i]=info?0:(mid-stats[i])*1800+Math.min(waiting,12)*35-fatigue+(five?Math.min(3,p.singles-lowSingle)*190+(s.history.at(-1)?.insert&&p.streak?210:0):0);
+    }
+    const skill=p=>p.skill||avg,opp=(x,y)=>rel.opps[key(x.id,y.id)]||0;
+    for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
+      const a=pool[i],d=pool[j],mask=(1<<i)|(1<<j),fair=rank[i]+rank[j];
+      const sum=skill(a)+skill(d);
+      if(a.play!=='d'&&d.play!=='d'){
+        const penalty=social?(1-b)*opp(a,d)*46+b*Math.abs(skill(a)-skill(d))*50:0;
+        single.push({mask,code:teamSex([a,d]),accept:a.insert&&d.insert,
+          teams:[[a.id],[d.id]],score:fair-penalty+random()*4});
+      }
+      if(a.play!=='s'&&d.play!=='s'&&legalPair(s,f,a,d)){
+        const k=key(a.id,d.id);
+        const fee=(rel.pairs[k]||0)*66+(a.prev===d.id||d.prev===a.id?24:0);
+        pairs.push({i,j,mask,a,d,k,fair,sum,fee,wish:s.rules[k]==='wish'?38:0,sex:teamSex([a,d])})
+      }
+    }
+    if(cf.courts.some(c=>['a','d'].includes(c.mode))){
+      for(const a of pairs)for(const d of pairs){
+        if(d.i<=a.i||a.mask&d.mask)continue;
+        const code='MFXU'.indexOf(a.sex)<='MFXU'.indexOf(d.sex)?a.sex+d.sex:d.sex+a.sex;
+        let score=0;
+        if(!info){
+          const quad=[a.a.id,a.d.id,d.a.id,d.d.id].sort((x,y)=>x-y).join(',');
+          const sp=[a.k,d.k].sort().join('/');
+          const vs=opp(a.a,d.a)+opp(a.a,d.d)+opp(a.d,d.a)+opp(a.d,d.d);
+          const rotate=a.fee+d.fee+vs*5+Math.min(4,rel.quads[quad]||0)*(full===6?8:78)+(rel.splits[sp]||0)*(full===6?360:42);
+          score=a.fair+d.fair+a.wish+d.wish-(social?(1-b)*rotate+b*Math.abs(a.sum-d.sum)*56:0)+random()*4;
+        }
+        doubles.push({mask:a.mask|d.mask,code,teams:[[a.a.id,a.d.id],[d.a.id,d.d.id]],score});
+      }
+    }
+    return {single,doubles}
+  }
+  function fits(c,card,single,insert){
+    return single?(!insert||card.accept)&&(c.s==='*'||card.code===c.s):c.d.includes('*')||c.d.includes(card.code)
+  }
+  function eligibility(s){
+    const pool=s.players.filter(p=>p.status!=='gone');
+    const {single,doubles}=catalog(s,pool,0,1,relations(s),true);
+    const sets={},can=new Set(),matches=new Set();
+    for(const i of courtIds(s)){
+      const c=s.cfg.courts[i];let count=0;
+      for(const list of [single,doubles]){
+        const one=list===single;
+        if(one&&c.mode==='d'||!one&&c.mode==='s')continue;
+        const ident=one?'s'+c.s:'d'+c.d.join();
+        if(sets[ident]!=null){count+=sets[ident];continue}
+        let num=0;
+        for(const item of list)if(fits(c,item,one,false)){
+          num++;
+          for(const t of item.teams){t.forEach(id=>can.add(id));if(!one)matches.add(key(...t))}
+        }
+        sets[ident]=num;count+=num;
+      }
+      sets['c'+i]=count;
+    }
+    return {matches,can,counts:sets,excluded:pool.filter(p=>p.status==='ready'&&!can.has(p.id))}
+  }
+  function buildGroups(s,games,now){
+    const seen=new Set([...occupied(s),...games.flatMap(ids)]);
+    const waiting=people(s).filter(p=>!seen.has(p.id));
+    const singles=games.filter(g=>g.teams[0].length===1);
+    const groups={};
+    for(const g of singles)groups[g.c]=[];
+    // Give each singles court a third member before a fourth is assigned.
+    for(let pass=0;pass<2;pass++)for(const g of [...singles].sort((a,b)=>Number(s.cfg.courts[a.c].s==='*')-Number(s.cfg.courts[b.c].s==='*'))){
+      const rule=s.cfg.courts[g.c].s;
+      const p=waiting.filter(x=>!seen.has(x.id)&&x.play!=='d'&&(!g.insert||x.insert)&&
+        (rule==='*'||x.sex!=='U'&&(rule==='X'||rule===x.sex)))
+        .sort((a,b)=>Number(blocked(s,a))-Number(blocked(s,b))||a.idle-b.idle||a.games-b.games)[0];
+      if(p){seen.add(p.id);groups[g.c].push(p.id)}
+    }
+    return groups
+  }
+  function draw(s,now=Date.now(),opts={}){
+    const busy=occupied(s),extra=!!opts.extra;
+    const open=opts.only||courtIds(s).filter(i=>!s.running[i]);
+    const all=people(s).filter(p=>!busy.has(p.id));
+    const pool=all.filter(p=>!blocked(s,p,extra));
+    if(s.clock||!open.length||s.wave)return [];
+    let seed=(s.seed+Math.imul(99991,s.serial)+17*(opts.salt||0))>>>0;
+    const {single,doubles}=catalog(s,pool,now,seed);
+    const options=new Map();
+    const menu=(i,one,insert)=>{
+      const c=s.cfg.courts[i],cache=(one?'s'+c.s+insert:'d'+c.d.join());
+      if(!options.has(cache)){
+        const seen=new Map();
+        for(const card of one?single:doubles)if(fits(c,card,one,insert)){
+          if(!seen.has(card.mask)||seen.get(card.mask).score<card.score)seen.set(card.mask,card)
+        }
+        options.set(cache,[...seen.values()].sort((a,b)=>b.score-a.score))
+      }
+      return options.get(cache)
+    };
+    const cs=s.cfg.courts;
+    const cfg=open.map(i=>({c:i,one:cs[i].mode==='s',insert:false}));
+    const slots=()=>cfg.reduce((sum,z)=>sum+(z.one?2:4),0);
+    const total=all.length,n=pool.length;
+    const ideal=Math.min(n,Math.floor(total*s.cfg.max/(s.cfg.max+1)));
+    const auto=cfg.filter(z=>cs[z.c].mode==='a');
+    for(const z of auto.slice().reverse()){
+      if(slots()>ideal&&!(cfg.length===1&&total===4&&n===4)||!menu(z.c,false,false).length)
+        z.one=!!menu(z.c,true,false).length;
+      if(z.one&&!menu(z.c,true,false).length)z.one=false;
+    }
+    const startSlots=slots(),bench=Math.max(0,total-startSlots);
+    const tired=all.filter(p=>p.streak>=Math.min(2,s.cfg.max-1||1)).length;
+    const afterInsert=s.history.slice(-2*Math.max(1,cfg.length)).some(g=>g.insert);
+    // Forecast consecutive-play pressure one round before the hard cap.
+    const squeeze=total>4&&total>=startSlots&&tired>bench&&
+      (startSlots>ideal||n<startSlots)&&!afterInsert&&tired>0;
+    const insertable=cfg.filter(z=>cs[z.c].mode==='d'&&menu(z.c,true,true).length)
+      .sort((a,b)=>menu(b.c,false,false).length-menu(a.c,false,false).length||b.c-a.c);
+    let need=0;
+    if(!extra&&opts.allowInsert!==false){
+      if(squeeze)need=Math.max(1,Math.ceil((startSlots-ideal)/2));
+      if(startSlots>n&&total>=startSlots&&total>4)need=Math.max(need,Math.ceil((startSlots-n)/2));
+      if(total<startSlots&&n>=2&&n%4>=2&&cfg.every(z=>!z.one))need=1;
+      if(total===4&&startSlots===4&&n<4&&n>=2)need=1;
+    }
+    if(opts.force!=null)need=0;
+    for(const z of cfg){
+      if(insertable.indexOf(z)>=0&&insertable.indexOf(z)<need||opts.force===z.c){
+        z.one=true;z.insert=cs[z.c].mode==='d';
+      }
+    }
+    function solve(layout){
+      const lists=layout.map(z=>({...z,list:menu(z.c,z.one,z.insert)}));
+      // Prioritize the least flexible courts. Keep several disjoint partial
+      // assignments to avoid sacrificing a mixed court to a free court.
+      lists.sort((a,b)=>a.list.length-b.list.length||a.c-b.c);
+      let beam=[{mask:0,games:[],score:0,count:0}];
+      for(const z of lists){
+        const next=new Map();
+        const put=(mask,x)=>{if(!next.has(mask)||next.get(mask).score<x.score)next.set(mask,x)};
+        for(const prev of beam){
+          let tried=0;
+          for(const v of z.list){
+            if(v.mask&prev.mask)continue;
+            const mask=v.mask|prev.mask;
+            const item={c:z.c,teams:v.teams,insert:z.insert};
+            const size=z.one?2:4;
+            put(mask,{mask,games:prev.games.concat([item]),score:prev.score+1e8+size*1e6+v.score,count:prev.count+size});
+            if(++tried>=(lists.length===1?1:16))break;
+          }
+          put(prev.mask,prev);
+        }
+        beam=[...next.values()].sort((a,b)=>b.score-a.score).slice(0,24)
+      }
+      return beam[0];
+    }
+    let result=solve(cfg);
+    if(result.games.length<cfg.length){
+      for(const z of cfg){
+        if(cs[z.c].mode!=='a'&&!z.insert)continue;
+        const alt=cfg.map(x=>x===z?{...x,one:!x.one,insert:false}:x);
+        const b=solve(alt);if(b.games.length>result.games.length||b.games.length===result.games.length&&b.count>result.count)result=b;
+      }
+    }
+    return result.games.sort((a,b)=>a.c-b.c)
+  }
+  function constraints(s){
+    const list=people(s);
+    const minMale={MM:4,FF:0,XX:2,MX:3,FX:1,MF:2};
+    const sexErrors=[];
+    for(const sex of ['M','F']){
+      let need=0;
+      for(const i of courtIds(s)){
+        const c=s.cfg.courts[i];
+        const d=c.d.includes('*')?0:Math.min(...c.d.map(code=>sex==='M'?minMale[code]:4-minMale[code]));
+        const one=c.s==='*'?0:c.s==='X'?1:c.s===sex?2:0;
+        need+=c.mode==='d'?d:c.mode==='s'?one:Math.min(d,one);
+      }
+      const n=list.filter(p=>p.sex===sex).length;
+      const ideal=Math.ceil(need*(s.cfg.max+1)/s.cfg.max);
+      const label=sex==='M'?'男':'女';
+      if(need>n)sexErrors.push('每轮至少需要 '+need+' 名'+label+'球员，目前只有 '+n+' 名');
+      else if(need&&ideal>n)sexErrors.push('每轮至少要 '+need+' 名'+label+'球员，连打不超过 '+s.cfg.max+' 场并持续开满至少需 '+ideal+' 名，当前有 '+n+' 名');
+    }
+    return sexErrors.length?sexErrors.join('。')+'。建议放宽场地组合、减少用场或安排短休。':''
+  }
+  function listInsert(s){
+    return people(s).filter(p=>p.play!=='d'&&p.insert).length>=2
+  }
+  function loadAdvice(s){
+    const n=people(s).length,c=courtIds(s);
+    const d=c.filter(i=>s.cfg.courts[i].mode==='d').length,one=c.filter(i=>s.cfg.courts[i].mode==='s').length;
+    const required=4*d+2*(c.length-d),cap=Math.floor(n*s.cfg.max/(s.cfg.max+1)),maxD=Math.floor(n/4);
+    const safe=Math.floor(cap/4);
+    if(!c.length)return '没有开放的场地，请至少开启一片。';
+    if(required>n)return `${n} 人无法同时填满 ${c.length} 片场，至少需要 ${required} 人。${d===c.length?`最多同时开 ${maxD} 片双打，${safe?'连续轮换建议开 '+safe+' 片':'请安排集体短休或改为单打'}${safe&&n>=safe*4+3?'，余下人员可搭配单打':''}。`:'请减少场地或改用单打。'}`;
+    if(n===4&&d===1)return '4 人双打无替补，连打至上限后需集体短休。';
+    if(s.cfg.max>=3&&n>=5&&n===d*5&&d===c.length&&listInsert(s))return `建议打两轮双打后，临时插入${d>2?'部分':'一场'}单打，让更多球友休息。`;
+    if(one*3+d*4>n)return '单打每场建议至少 3 人，当前替补不足，可减少场地或轮流短休。';
+    if(required>cap)return `每轮至少上场 ${required} 人，连打上限 ${s.cfg.max} 场时建议每轮不超过 ${cap} 人。可改单打或分批休息。`;
+    return ''
+  }
+  function project(s,now=Date.now()){
+    const t=copy(s);
+    let when=now;
+    for(const g of live(t).sort((a,b)=>a.start-b.start)){
+      const end=Math.max(now,g.start+t.cfg.duration*MIN);
+      finish(t,g.c,end);when=Math.max(when,end)
+    }
+    tick(t,when);return {t,when}
+  }
+  function forecast(s,num,now=Date.now(),keep=[],salt=0){
+    const {t,when}=project(s,now);
+    t.plan=[];let at=when;const out=[];
+    for(let i=0;i<num;i++){
+      tick(t,at);
+      const k=keep.find(x=>x.round===t.round);
+      let games=k?.locked?copy(k.games):draw(t,at,{salt});
+      let pause=false,why='';
+      if(!games.length||t.clock){
+        pause=true;t.clock=Math.max(at+t.cfg.mins*MIN,t.clock||0);at=t.clock;tick(t,at);
+        if(!k?.locked)games=draw(t,at,{salt})
+      }
+      why=validate(t,games);
+      if(why&&!pause&&k?.locked&&games.some(g=>ids(g).some(id=>{
+        const p=byId(t,id);return p&&(p.streak>=t.cfg.max||p.hold?.auto)
+      }))){
+        pause=true;at+=t.cfg.mins*MIN;t.clock=at;tick(t,at);why=validate(t,games);
+      }
+      if(why)return {out,error:`第 ${t.round} 轮${k?.locked?'已锁定，':''}${why}。请调整名单、休息或解锁。`};
+      out.push({round:t.round,games,locked:!!k?.locked,pause});
+      begin(t,games,at);at+=t.cfg.duration*MIN;
+      for(const g of games)finish(t,g.c,at);
+    }
+    return {out,error:''}
+  }
+  return {create,defaults,court,add,byId,key,people,ids,live,occupied,copy,MIN,uid,hold,tick,reset,blocked,courtIds,levels,sexCode,fixed,check,validate,begin,finish,relations,eligibility,buildGroups,draw,loadAdvice,constraints,project,forecast};
+
+})();
+
+
+</script>
+<script>
+'use strict';
+(()=>{
+const $=sel=>document.querySelector(sel), $$=sel=>[...document.querySelectorAll(sel)];
+ const {MIN,copy,ids,people,live,occupied,courtIds,byId,key}=R;
+ const STORE='yuqiu.rotate.v1',demoNames='林一 陈可 小周 夏禾 阿杰 周宁 阿泽 佳怡 阿飞 苏晴 小宇 安安'.split(' ');
+ let s,archive=[],undoLog=[],page='live',big=false,draft=[],nextGames=[],eligible=null,changed=true,unsafe=false,storageMsg='',toastTimer,salt=0,extra=false,statsTab='members',scheduleTab='future',selected='all',forceCourt=null,noInsert=false,manual=false,saving=false;
+ const dlg=$('#modal');
+ const icons={
+  live:'M3 5h18v14H3z M3 8h18M3 16h18M12 5v14M7 8v8M17 8v8M3 12h4m10 0h4',
+  players:'M16 21v-2a4 4 0 00-4-4H7a4 4 0 00-4 4v2M9.5 11a4 4 0 100-8 4 4 0 000 8ZM17 4a3.5 3.5 0 010 7m4 10v-2a4 4 0 00-3-4',
+  schedule:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM3 10h18M7 3v4m10-4v4M7 14h2m3 0h2m3 0h.1M7 17.5h2m3 0h2',
+  stats:'M3 21h18M5 17V9h3v8M11 17V4h3v13M17 17v-6h3v6',
+  settings:'M3 6h5m4 0h9M3 12h10m4 0h4M3 18h3m4 0h11M12 6a2 2 0 11-4 0 2 2 0 114 0ZM17 12a2 2 0 11-4 0 2 2 0 114 0ZM10 18a2 2 0 11-4 0 2 2 0 114 0Z',
+  folder:'M3 6q0-2 2-2h5l2.3 2.5H19q2 0 2 2V18a2 2 0 01-2 2H5a2 2 0 01-2-2ZM3 10h18',
+  saved:'M6 18a5 5 0 01-.7-9.9 7 7 0 0113.5 1.6A4.3 4.3 0 0118 18h-1M8 15l3 3 5-6',
+  edit:'M4 16L16 4c2-2 6 2 4 4L8 20l-5 1zM14 6l4 4M12 21h9',
+  clock:'M21 12a9 9 0 11-18 0 9 9 0 1118 0ZM12 7v5l3 2',
+  timer:'M20 14a8 8 0 11-16 0 8 8 0 1116 0ZM12 14l3-3M9 2h6m-3 0v4m6 2l2-2',
+  add:'M12 4v16M4 12h16',minus:'M4 12h16',close:'M6 6l12 12M6 18L18 6',
+  check:'M4 12l5 5L20 6',down:'M6 9l6 6 6-6',right:'M9 5l7 7-7 7',
+  shuffle:'M3 6h2q3 0 5 4l4 5q2 3 5 3h2m-3-3 3 3-3 3M3 18h2q2 0 5-4m4-5q2-3 5-3h2m-3-3 3 3-3 3',
+  swap:'M4 7h16l-4-4M20 17H4l4 4',
+  undo:'M9 5l-6 6 6 6M4 11h10a6 6 0 016 6v2',
+  play:'M6 4.5q0-2 2-.9l12 7.2q2 1.2 0 2.4L8 20.4q-2 1.1-2-.9z',
+  end:'M5 5h14v14H5Z',pause:'M7 5v14M17 5v14',more:'M5 12h.1m6.9 0h.1M19 12h.1',
+  info:'M21 12a9 9 0 11-18 0 9 9 0 1118 0ZM12 11v5m0-9h.01',
+  help:'M21 12a9 9 0 11-18 0 9 9 0 1118 0ZM9.5 9a2.5 2.5 0 115 0c0 2-2.5 2-2.5 4.5m0 3h.01',
+  board:'M3 4h18v13H3zM8 21h8m-4-4v4M6 8h12m-12 5h5',
+  image:'M4 4h16a1 1 0 011 1v14a1 1 0 01-1 1H4a1 1 0 01-1-1V5a1 1 0 011-1ZM3 17l5-5 4 4 5-6 4 5M10 9a1.5 1.5 0 11-3 0 1.5 1.5 0 113 0Z',
+  history:'M3 10a9 9 0 119 11 9 9 0 01-8-5M3 4v6h6M12 7v5l4 2',
+  share:'M10 13l9-9M12 4h7v7M8 6H5a2 2 0 00-2 2v11q0 2 2 2h11a2 2 0 002-2v-4',
+  save:'M5 3h12l4 4v14H3V3zM7 3v6h9V3M7 21v-8h10v8',
+  export:'M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5',
+  import:'M12 15V3m-5 5 5-5 5 5M4 15v5h16v-5',
+  lock:'M5 10h14v11H5zM8 10V7a4 4 0 018 0v3M12 14v3',
+  unlock:'M5 10h14v11H5zM8 10V7a4 4 0 017-2M12 14v3',
+  bin:'M3 6h18M6 6l1 15h10l1-15M9 6V3h6v3m-5 4v7m4-7v7',
+  cup:'M4 5h13v7a6 6 0 01-6 6h-1a6 6 0 01-6-6zM17 6h2a3 3 0 010 6h-2M3 21h16',
+  score:'M3 6h18v14H3zM12 6v14M7 4v4m10-4v4M6 13l2-1v4m7-4h3l-3 4',
+  target:'M21 12a9 9 0 11-18 0 9 9 0 1118 0ZM17 12a5 5 0 11-10 0 5 5 0 1110 0ZM12 12h.01',
+  user:'M16 8a4 4 0 11-8 0 4 4 0 118 0ZM4 21a8 7 0 0116 0',
+  bolt:'M14 2L4 14h7l-1 8 10-13h-7z',
+  repeat:'M3 12V9a3 3 0 013-3h14l-4-4m5 10v3a3 3 0 01-3 3H4l4 4',
+  flag:'M5 22V4q3-2 7 0t8 0v10q-4 2-8 0t-7 0'
+ };
+ const ic=k=>!k?'':`<svg aria-hidden="true" viewBox="0 0 24 24" class="ic"><path d="${icons[k]}" ${['play','end'].includes(k)?'fill="currentColor"':k==='more'?'stroke-width="4"':''}/></svg>`;
+ const esc=x=>String(x??'').replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[a]);
+ const btn=(a,t,k='',cl='',attr='')=>`<button type="button" data-act="${a}" class="btn ${cl}" ${attr}>${ic(k)}${t}</button>`;
+ const icon=(a,t,k,cl='',attr='')=>`<button type="button" data-act="${a}" title="${esc(t)}" aria-label="${esc(t)}" class="ico ${cl}" ${attr}>${ic(k)}</button>`;
+ const link=(a,t,k='',cl='')=>`<button type="button" data-act="${a}" class="link ${cl}">${ic(k)}${t}</button>`;
+ const tag=(t,cl='')=>`<span class="tag ${cl}">${t}</span>`;
+ const info=(t,cl='')=>`<div class="info ${cl}">${ic('info')}<div class="grow">${t}</div></div>`;
+ const avatar=p=>`<span class="avatar av${(p.id-1)%6}">${esc([...p.name][0])}</span>`;
+ const opts=(o,v)=>Object.entries(o).map(([k,label])=>`<option value="${esc(k)}" ${String(v)===k?'selected':''}>${esc(label)}</option>`).join('');
+ const select=(name,o,v,attr='')=>`<select id="${name}" ${attr}>${opts(o,v)}</select>`;
+ const numbers=(n,start=1,suffix='')=>Object.fromEntries(Array.from({length:n},(_,i)=>[i+start,(i+start)+suffix]));
+ const check=(id,label,v,attr='')=>`<label class="check"><input id="${id}" type="checkbox" ${v?'checked':''} ${attr}>${label}</label>`;
+ const txt=(id,v,len=32,placeholder='')=>`<input type="text" id="${id}" maxlength="${len}" value="${esc(v)}" placeholder="${esc(placeholder)}" autocomplete="off">`;
+ const name=(id,st=s)=>byId(st,id)?.name||'已移除';
+ const team=(t,st=s)=>t.map(id=>name(id,st)).join(' / ');
+ const versus=(g,st=s)=>g.teams.map(t=>team(t,st)).join('  vs  ');
+ const matchType=(g,st=s)=>{
+   if(g.insert)return '临时单打';
+   const z=g.teams.map(t=>t.map(id=>byId(st,id)));
+   if(z.flat().some(p=>!p))return '需调整';
+   const x=R.sexCode(z);
+   return g.teams[0].length===1?({M:'男单',F:'女单',X:'混单'})[x]||'自由单打':({MM:'男双',FF:'女双',XX:'混双',MF:'男双 / 女双',MX:'男双 / 混双',FX:'女双 / 混双'})[x]||'自由双打'
+ };
+ const pad=n=>String(n).padStart(2,'0');
+ function duration(ms,detail=true){
+   const t=Math.max(0,Math.floor(ms/1000)),m=Math.floor(t/60);
+   if(!detail)return m>=60?`${Math.floor(m/60)}时${m%60}分`:(m?m+'分':t+'秒');
+   return (m>=60?Math.floor(m/60)+':':'')+pad(m%60)+':'+pad(t%60)
+ }
+ const date=t=>{let d=new Date(t);return `${d.getMonth()+1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+ const stamp=t=>`<span data-since="${t}">${duration(Date.now()-t)}</span>`;
+ const left=t=>`<span data-left="${t}">${duration(t-Date.now())}</span>`;
+ const prefs={social:'换搭档优先',skill:'实力均衡优先',random:'自由随机'};
+ const sexNames={U:'未设置',M:'男',F:'女'},playNames={a:'单双打均可',d:'只打双打',s:'只打单打'};
+ const modes={sync:'统一轮次',free:'各场独立'};
+ const rests={queue:'进入候场',clock:'定时休息',skip:'原场歇一局'};
+ const fairNames={games:'按场次',time:'按时长'};
+ const doubles={MM:'男双 vs 男双',FF:'女双 vs 女双',XX:'混双 vs 混双',MX:'男双 vs 混双',FX:'女双 vs 混双',MF:'男双 vs 女双'};
+ const singles={'*':'自由单打',M:'男单',F:'女单',X:'男女混单'};
+ const cmodes={d:'双打',s:'单打',a:'自动分配',off:'关闭'};
+ const comboNames={'*':'自由双打',MM:'纯男双',FF:'纯女双',XX:'仅混双','MM,XX':'混双＋男双','FF,XX':'混双＋女双',custom:'自定义组合'};
+ const dname=d=>comboNames[d.slice().sort().join(',')]||'自定义组合';
+ const cname=c=>c.mode==='d'?dname(c.d):c.mode==='s'?singles[c.s]:cmodes[c.mode];
+ const tabs=[['live','现场','现场控制台'],['players','球员','球员管理'],['schedule','赛程','赛程'],['stats','统计','统计'],['settings','设置','活动设置']];
+ function nav(m){return tabs.map(([a,b,c])=>`<button data-act="nav:${a}" class="navbtn ${page===a?'active':''}" ${page===a?'aria-current="page"':''}>${ic(a)}${m?b:c}</button>`).join('')}
+ const logo=`<svg viewBox="0 0 40 40" class="logo" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="#078459"/><g transform="translate(12 27) rotate(44)"><path d="M-5-2-10-20q3-2 6 0 4-3 8 0 3-2 6 0L5-2Z" fill="#fff"/><path d="m-4-20 2 17m6-17L2-3M-8-12H8M-6-5H6" stroke="#078459" stroke-width="1.15" fill="none"/><path d="M-5 0h10a5 5 0 01-10 0" fill="#f9cc6c"/></g></svg>`;
+ function head(){
+   $('#top').innerHTML=`<div class="hd"><button class="brand" data-act="nav:live" title="羽毛球多人轮转助手">${logo}羽球轮转助手</button><nav>${nav(false)}</nav><div class="tools">${unsafe?'':`<span class="saved row">${ic('saved')}已自动保存</span>`}${icon('help','使用帮助','help')}${btn('library','我的活动','folder','small')}</div></div>`;
+   $('#mobile').innerHTML=nav(true);
+   $('#banner').innerHTML=unsafe?info(esc(storageMsg)+link('backup','导出当前活动','export'),'att'):'';
+ }
+ const art=`<svg viewBox="0 0 690 168" preserveAspectRatio="xMaxYMid meet" aria-hidden="true" class="heroArt">
+ <defs>
+ <linearGradient id="rFrame" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#32a875"/><stop offset=".3" stop-color="#14855c"/><stop offset="1" stop-color="#034b3d"/></linearGradient>
+ <linearGradient id="feather" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="#fff"/><stop offset=".62" stop-color="#f4fffa"/><stop offset="1" stop-color="#abdecd"/></linearGradient>
+ <linearGradient id="cork" x1="0" y1=".4" x2="1" y2=".5"><stop stop-color="#cde1cf"/><stop offset=".6" stop-color="#fffef3"/><stop offset="1" stop-color="#a7d3c5"/></linearGradient>
+ <pattern id="cord" width="10" height="11" patternUnits="userSpaceOnUse"><path d="M0 0H10V11H0Z" stroke="#fff" stroke-width="1" fill="none"/></pattern>
+ <pattern id="dots" width="11" height="11" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#39a37b" opacity=".33"/></pattern>
+ </defs>
+ <path d="M-22 285Q317 160 608-74H740V285" fill="#4bc88d" opacity=".16"/>
+ <path d="M15 240Q434 140 698-45H740V240" fill="#198e64" opacity=".11"/>
+ <path d="M565 264L700 45V265" fill="#119864" opacity=".12"/>
+ <path d="M54 130C250 162 352 30 476 16M130 143C282 136 299 98 335 87" fill="none" stroke="#fff" stroke-width="1.7" opacity=".77"/>
+ <path d="M165 154C230 155 312 113 350 86M352 100C300 145 226 165 203 165" fill="none" stroke="#fff" opacity=".5"/>
+ <path d="M179 5h125v48H179zm406 82h115v88H585z" fill="url(#dots)"/>
+ <g class="racket" transform="translate(563 76) rotate(38)">
+ <path d="M0 83V260" stroke="#0a5444" stroke-width="9"/><path d="M1 84V245" stroke="#63c098" stroke-width="3"/>
+ <path d="M0 83V104" stroke="#ff8d46" stroke-width="10"/>
+ <ellipse cy="1" rx="77" ry="101" fill="url(#cord)" stroke="#034a3b" stroke-width="10"/>
+ <ellipse cy="-1" rx="78" ry="101" fill="#62c595" fill-opacity=".14" stroke="url(#rFrame)" stroke-width="7"/>
+ <ellipse cy="-1" rx="72" ry="95" fill="none" stroke="#e3ffe4" stroke-width="1.6"/>
+ <path d="M70-45Q86 4 65 53M-73-32Q-81-4-72 31" stroke="#ff8843" stroke-width="5" fill="none"/>
+ <path d="M68 49L72 39M-73-31L-75-22" stroke="#fff8d9" stroke-width="5" fill="none"/>
+ </g>
+ <g class="flight"><g transform="translate(357 107) rotate(55)">
+ <path d="M-18-12-44-92Q-36-101-24-94Q-14-105-2-98Q10-107 19-99Q31-106 38-95L18-12Z" fill="#81bfa8" opacity=".36" transform="translate(3 4)"/>
+ <path d="M-17-12-43-90Q-41-100-28-94L-9-15Z" fill="#d7f4e6"/>
+ <path d="M-12-15-28-95Q-21-106-12-96L-5-14Z" fill="url(#feather)"/>
+ <path d="M-6-14-13-95Q-6-107 4-96L2-14Z" fill="#fff"/>
+ <path d="M0-14 4-97Q14-110 21-97L9-14Z" fill="url(#feather)"/>
+ <path d="M8-14 21-97Q36-106 39-94L16-14Z" fill="#f7fff9"/>
+ <path d="M-43-90L-17-12M-28-94L-10-14M-12-96L-4-14M4-96L1-14M21-97L8-14M39-94L16-14" stroke="#8cceb5" stroke-width="1.5" fill="none"/>
+ <path d="M-28-46Q0-40 27-46M-23-32Q0-26 23-32" stroke="#6ea891" stroke-width="2" fill="none"/>
+ <path d="M-19-17Q0-13 19-17V0a19 19 0 01-38 0Z" fill="url(#cork)"/>
+ <path d="M-20-18Q0-15 20-18V-9Q0-6-20-9Z" fill="#104e3e"/>
+ <path d="M-20-17Q0-14 20-17" stroke="#ff8641" stroke-width="3" fill="none"/>
+ </g>
+ </g><g fill="#fff"><path d="m287 51 3 10 10 3-10 3-3 10-3-10-10-3 10-3zm349 54 2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/><circle cx="327" cy="32" r="3"/></g>
+ <path d="M407 142l4 13m-8-5 13-4M655 23l-2 11m-4-7 10 2" fill="none" stroke="#f58d47" stroke-width="3" stroke-linecap="round"/>
+ </svg>`;
+ const lines=`<svg class="lines" viewBox="0 0 400 210" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H178L30 210H0ZM280 0h65L197 210h-65Z" fill="#fff" opacity=".026"/><g fill="none" stroke="#c5f9d9" stroke-width="1.4" opacity=".57"><path d="M12 10H388V200H12Z M12 25H388M12 185H388M34 10V200M366 10V200M140 10V200M260 10V200M12 105H140M260 105H388"/></g><path d="M200 4V206" stroke="#084b39" stroke-width="6" opacity=".74"/><path d="M200 4V206" stroke="white" stroke-width="2"/><g fill="white"><circle cx="200" cy="6" r="3.3"/><circle cx="200" cy="204" r="3.3"/></g></svg>`;
+function getStatus(p){
+   const busy=live(s).find(g=>ids(g).includes(p.id));
+   if(busy)return {type:'busy',label:`${busy.c+1} 号场`,cl:''};
+   if(p.status!=='ready')return {type:p.status,label:p.status==='gone'?'已退场':'暂离',cl:'gray'};
+   if(extra&&!s.wave&&draft.some(g=>ids(g).includes(p.id)))return {type:'on',label:'待上场',cl:'orange'};
+   if(p.hold?.type==='skip')return {type:'rest',label:`等 ${p.hold.c+1} 号场下一局`,cl:'orange'};
+   if(p.hold?.type==='clock')return {type:'rest',label:'休息 '+left(p.hold.until),cl:'orange'};
+   if(p.streak>=s.cfg.max)return {type:'rest',label:'达上限 '+left(p.finished+s.cfg.mins*MIN),cl:'orange'};
+   if(!s.wave&&draft.some(g=>ids(g).includes(p.id)))return {type:'on',label:'待上场',cl:''};
+   return {type:'queue',label:'候场',cl:'blue'}
+ }
+ function nextDraw(){
+   nextGames=[];
+   if(page!=='live'||s.clock)return;
+   const now=Date.now();
+   if(s.cfg.mode==='sync'){
+     if(s.wave){
+       const {t,when}=R.project(s,now);
+       nextGames=s.plan[0]?.games||R.draw(t,when);return;
+     }
+     if(!draft.length)return;
+     if(s.plan[1]){nextGames=s.plan[1].games;return}
+     const t=copy(s);
+     if(R.begin(t,draft,now,extra))return;
+     const when=now+s.cfg.duration*MIN;
+     draft.forEach(g=>R.finish(t,g.c,when));
+     nextGames=R.draw(t,when)
+   }else{
+     const t=copy(s),timeline=new Map();
+     if(draft.length)R.begin(t,draft,now,extra);
+     for(const g of live(t)){
+       const when=Math.max(now,g.start+s.cfg.duration*MIN);
+       if(!timeline.has(when))timeline.set(when,[]);
+       timeline.get(when).push(g.c)
+     }
+     for(const [when,cs] of [...timeline].sort((a,b)=>a[0]-b[0])){
+       for(const c of cs)R.finish(t,c,when);
+       const suggestion=R.draw(t,when,{only:cs});
+       if(suggestion.length&&!R.begin(t,suggestion,when))nextGames.push(...suggestion)
+     }
+   }
+ }
+ let planIssue='';
+ function refreshDraft(){
+   planIssue='';
+   eligible=R.eligibility(s);
+   if(s.wave||s.clock)draft=[];
+   else if(s.cfg.mode==='sync'&&s.plan.length){
+     planIssue=R.validate(s,s.plan[0].games);
+     draft=planIssue?[]:copy(s.plan[0].games)
+   }
+   else draft=R.draw(s,Date.now(),{extra,salt,force:forceCourt,allowInsert:!noInsert});
+   manual=false;changed=false;
+ }
+ function board(c,groups){
+   const playing=s.running[c],sync=s.cfg.mode==='sync',g=playing||draft.find(x=>x.c===c);
+   const done=s.wave?.cs.includes(c)&&!playing,projected=nextGames.find(x=>x.c===c);
+   const timer=playing?stamp(playing.start):'00:00';
+   const names=t=>`<div class="team">${t.map(id=>{
+     const p=byId(s,id);
+     if(!p)return '';
+     const running=playing?1:0;
+     return `<button class="athlete" data-act="person:${id}" title="${esc(p.name)} · 查看球员"><b><span class="ell">${esc(p.name)}</span></b><span class="note">${p.games+running} 场 · 连打 ${p.streak+running}</span></button>`
+   }).join('')}</div>`;
+   const title=g?matchType(g):cname(s.cfg.courts[c]);
+   const next=projected?esc(versus(projected)):(s.clock?'短休后重新安排':s.wave&&!playing?'等待其余场地结束':g?'需休息或调整后再排':'等待人员就绪');
+   let actions='';
+   if(playing)actions=btn('score:'+c,'记比分','score')+btn('end:'+c,'结束本场','check','primary');
+   else if(!s.wave&&!s.clock)actions=btn('swap:'+c,g?'手动换人':'手动排场','swap')+(sync?btn('court:'+c,'场地设置','settings'):btn('start:'+c,'开始本场','play','primary',g?'':'disabled'));
+   else actions=btn('court:'+c,'场地设置','settings','',playing?'disabled':'');
+   const reason=s.clock?'集体短休':done?'本场已结束':s.wave?'本轮未开场':'暂时无法排满';
+   const description=s.clock?'休息结束后重新匹配':s.wave?'待本轮全部结束后统一换人。':!eligible.counts['c'+c]?'没有符合项目、性别及搭档限制的组合，请检查本场设置。':'可用球员不足，检查休息名单、其他场地或改为单打。';
+   const group=groups[c]||[];
+   return `<article class="card" data-court="${c}">
+    <div class="spread cardtop"><div class="row"><span class="row courtNo">${ic('live')}${c+1} 号场</span>${tag(title,g?.insert?'orange':'')}</div>
+     <div class="row tight"><span class="timer row ${playing?'running':''}">${ic('timer')}${timer}</span>${icon('cmenu:'+c,'场地操作','more')}</div></div>
+    ${g?`<div class="field">${lines}${names(g.teams[0])}<span class="net ${g.score?'score':''}">${g.score?g.score.join(' : '):'VS'}</span>${names(g.teams[1])}</div>`:`<div class="emptyCourt">${ic(done?'check':s.clock?'cup':'players')}<h3>${reason}</h3><p>${description}</p></div>`}
+    <div class="soon"><b>下场建议</b><span class="ell grow" title="${next}">${next}</span>${projected?icon('preview:'+c,'查看下一场','right'):''}</div>
+    ${g&&ids(g).length===2?`<div class="minor muted" style="margin:0 0 11px">${group.length?`本组轮休　${group.map(x=>esc(name(x))).join('、')}`:'本组暂时无替补，可从公共候场区补入'}</div>`:''}
+    <div class="cardActions">${actions}</div></article>`
+ }
+ function queue(groups){
+   const tags=[['queue','候场','players'],['rest','休息中','cup'],['away','暂离','clock'],['gone','已退场','flag']];
+   const eligibleQueue=people(s).filter(p=>getStatus(p).type==='queue').sort((a,b)=>a.idle-b.idle||a.games-b.games);
+   const planned=groups||{};
+   const wPrev=p=>'上场在 '+(p.last+1)+' 号场';
+   const content=tags.map(([k,t,i])=>{
+     let list=k==='queue'?eligibleQueue:s.players.filter(p=>!p.hidden&&getStatus(p).type===k);
+     if(!list.length&&k==='gone')return '';
+     return `<div class="qgroup"><div class="qt">${ic(i)}${t} · ${list.length}</div>${list.length?`<div class="rows">${list.map(p=>{
+       const c=Object.keys(planned).find(j=>planned[j].includes(p.id));
+       const next=nextGames.find(g=>ids(g).includes(p.id));
+       const hint=c!==undefined?(+c+1)+' 号场轮休':next?'下场建议 '+(next.c+1)+' 号场':p.last>=0?wPrev(p):'公共候场';
+       return `<button class="item" data-act="person:${p.id}">${avatar(p)}<div class="grow ell"><b class="ell">${esc(p.name)}</b>${k==='queue'||k==='rest'?`<small class="ell">${hint}${s.started&&k==='queue'?' · '+stamp(p.idle):''}</small>`:''}</div><span class="sm ${k==='rest'?'warn':'muted'}">${k==='rest'?getStatus(p).label:`已打 ${p.games} 场`}</span>${ic('right')}</button>`
+     }).join('')}</div>`:''}</div>`
+   }).join('');
+   return `<aside class="panel queue"><div class="spread"><h3 class="row">${ic('players')}场边名单</h3>${link('add','添加球员','add')}</div>${content}
+   <div class="qgroup spread below">${link('nav:players','管理全部球员')}${link('restAll','集体短休','cup')}</div></aside>`
+ }
+ function notices(){
+   const a=[];
+   if(s.clock)return info(`集体休息中　${left(s.clock)}　${link('unpause','提前结束休息')}`,'att');
+   if(planIssue&&!s.wave){
+     const r=s.plan[0];
+     return info(`<b>第 ${r.round} 轮暂时不能开场</b>　${esc(planIssue)}。${r.locked?'本轮已锁定，可在赛程页解锁。':r.pause?'建议完整休息 '+s.cfg.mins+' 分钟再开始。':'可以按实际出勤情况重排。'}<div class="actions">${link('restAll','集体短休','cup')}${!r.locked?link('retryPlan','重新排场','shuffle'):''}${link('nav:schedule','查看赛程','schedule')}</div>`,'att')
+   }
+   if(eligible.excluded.length)a.push(info(`<b>${eligible.excluded.map(p=>esc(p.name)).join('、')}</b> 目前没有符合规则的对阵。请检查性别、项目意愿或固定搭档。可开放自由单打、跨类型双打或调整场地。${link('nav:settings','检查设置')}`,'att'));
+   const constrained=R.constraints(s);
+   if(constrained&&!eligible.excluded.length)a.push(info(esc(constrained)+link('nav:settings','调整场地规则'),'att'));
+   const inserted=draft.filter(g=>g.insert);
+   if(inserted.length){
+     const off=people(s).filter(p=>!draft.concat(live(s)).flatMap(ids).includes(p.id));
+     a.push(info(`<b>建议插入单打</b>　${inserted.map(g=>g.c+1+' 号场 '+esc(versus(g))).join('，')}。本次休息 ${off.map(p=>esc(p.name)).join('、')||'无人'}。开场时确认，仅本次有效。${!s.plan.length?link('decline','保留双打方案'):''}`,'att'))
+   }
+   if(extra)a.push(info(`当前预览已放宽自动连打保护，仅对这次开场生效。${link('revertExtra','恢复保护')}`,'att'));
+   if(!s.wave){
+     const problem=draft.length?R.validate(s,draft,extra):'';
+     if(problem)a.push(info(esc(problem)+'。请重新匹配或调整赛程。','att'));
+     if(!extra&&courtIds(s).length>draft.length+live(s).length){
+       a.push(info(`部分场地空闲，可临时改为单打、少开场或集体短休。<div class="actions">${link('restAll','集体短休','cup')}${link('extra','临时放宽连打限制')}${link('nav:settings','改场地')}</div>`,'att'))
+     }
+   }
+   const tip=R.loadAdvice(s);
+   if(tip&&!inserted.length)a.push(info(esc(tip),''));
+   return a.join('')
+ }
+ function hero(){
+   return `<section class="hero">${art}<div class="heroText">
+    <div class="row tight"><h1>${esc(s.title)}</h1>${icon('rename','修改活动名称','edit')}${s.demo?tag('示例活动'):''}</div>
+    <div class="meta"><button class="row" data-act="nav:players">${ic('players')}${people(s).length} 人到场</button><em></em><button class="row" data-act="nav:settings">${ic('live')}${courtIds(s).length} 片场地</button><em></em><button class="row" data-act="mode">${ic('repeat')}${modes[s.cfg.mode]}${ic('down')}</button></div>
+    <div class="row" style="margin-top:12px">${link('new','新建活动','add')}${link(s.demo?'replace':'batch',s.demo?'换成我的名单':'批量添加','players')}</div>
+    </div></section>`
+ }
+ function liveView(){
+   const active=live(s),count=active.length,sync=s.cfg.mode==='sync';
+   const on=!!count,waiting=draft.length>0;
+   const groups=R.buildGroups(s,active.concat(draft));
+   const courts=courtIds(s);
+   const round=sync?`第 ${s.round} 轮`:'各场独立';
+   const main=s.clock?btn('unpause','结束休息','play','primary'):on?
+     btn('endAll','全部结束','check','primary'):
+     btn('startAll',draft.some(g=>g.insert)?'确认开场':'全部开始','play','go',waiting?'':'disabled');
+   const tools=`<div class="tools">${icon('undo','撤销上一步','undo','',!undoLog.length?'disabled':'')}${icon('exportMenu','导出与分享','share','hidePhone')}${btn('big',big?'退出大字':'<span class="deskLabel">大字模式</span>','board','','aria-label="大字模式"')}${!s.wave&&!s.clock&&!big?btn('shuffle','<span class="deskLabel">重新匹配</span>','shuffle','','aria-label="重新匹配"'):''}${main}</div>`;
+   return `${hero()}<div class="spread topbar"><div class="row title"><h2>${round}</h2>${big?'':link('jumpQueue','场边 '+people(s).filter(p=>['queue','rest'].includes(getStatus(p).type)).length,'down','quickQueue')}${tag(`<span class="dot"></span>${s.clock?'短休中':on?'比赛中':'待开场'}`,on?'':'gray')}</div>${tools}</div>
+    <div class="dashboard"><div class="stack">
+    ${notices()}
+    <div class="courts ${courts.length===1?'one':''}">${courts.map(c=>board(c,groups)).join('')}</div>
+    <div class="panel ruleline"><span class="row">${ic('repeat')}${fairNames[s.cfg.fair]}公平</span><span class="row">${ic('target')}${prefs[s.cfg.pref]}</span><span class="row">${ic('cup')}最多连打 ${s.cfg.max} 场</span>${link('nav:settings','调整规则','settings')}</div>
+    <div class="below actions mobileOnly">${link('exportMenu','导出分享','image')}${link('nav:schedule','查看赛程','schedule')}${link('help','轮转说明','help')}</div>${on&&draft.length?btn('startAll','开启所有空场','play','faint'):''}
+    </div>${queue(groups)}</div>`
+ }
+
+const pNameList=(p=s.players)=>Object.fromEntries(p.map(x=>[x.id,x.name]));
+ const rNames={fix:'固定搭档',ban:'禁止搭档',wish:'优先搭档'};
+ const pageHead=(t,d,actions='')=>`<div class="spread pageHead"><div><h1>${t}</h1><p>${d}</p></div><div class="actions">${actions}</div></div>`;
+ const selectRow=(items,active,act)=>`<div class="selectrow">${Object.entries(items).map(([k,v])=>`<button data-act="${act}:${k}" class="${k===active?'on':''}">${v}</button>`).join('')}</div>`;
+ const metric=(label,value)=>`<div class="metric"><strong>${value}</strong><small>${label}</small></div>`;
+ function playersPage(){
+   const list=s.players.filter(p=>!p.hidden),n=list.length;
+   const arr=list.filter(p=>selected==='all'||selected==='ready'&&p.status==='ready'||selected==='rest'&&getStatus(p).type==='rest'||selected==='away'&&p.status!=='ready');
+   return pageHead('球员管理',`共 ${n} 人 · ${list.filter(p=>p.sex==='M').length} 男 · ${list.filter(p=>p.sex==='F').length} 女 · ${list.filter(p=>p.sex==='U').length} 人未设置性别`,
+     btn('rules','搭档限制','players')+btn(s.demo?'replace':'batch',s.demo?'换成我的名单':'批量添加','import')+btn('add','添加球员','add','primary'))+
+     `<div class="stack">${selectRow({all:'全部球员',ready:'在场',rest:'休息中',away:'暂离 / 退场'},selected,'filter')}
+     ${Object.keys(s.rules).length?info(Object.entries(s.rules).map(([k,v])=>esc(k.split('-').map(i=>name(i)).join('、'))+' · '+rNames[v]).join('　')):''}
+     <div class="roster">${arr.map(p=>{
+       const q=getStatus(p);
+       return `<section class="panel person"><div class="row">${avatar(p)}<div class="grow"><h3 class="ell">${esc(p.name)}</h3><small>${p.sex==='U'?'性别未设':sexNames[p.sex]} · ${p.skill?'Lv.'+p.skill:'实力未设'} · ${playNames[p.play]}</small></div>${tag(q.label,q.cl)}</div>
+       <div class="spread minor muted"><span>已打 <b>${p.games}</b> 场</span><span>连打 <b>${p.streak}</b> 场</span>${s.cfg.mode==='sync'?`<span>轮空 <b>${p.skips||0}</b> 次</span>`:''}<span>累计 ${duration(p.ms,false)}</span></div>
+       <div class="actions">${btn('edit:'+p.id,'编辑','edit','small')}${btn('person:'+p.id,'状态管理','settings','small faint')}</div></section>`
+     }).join('')||'<div class="panel center muted">暂无符合条件的球员</div>'}</div></div>`
+ }
+ function courtForm(i,c){
+   const k=c.d.slice().sort().join(',');
+   const pre=comboNames[k]?k:'custom';
+   return `<div class="courtEdit stack" data-cform="${i}">
+    <div class="spread"><h3 class="row">${ic('live')}${i+1} 号场</h3><div style="width:55%">${select('cm'+i,cmodes,c.mode,`data-cmode="${i}" aria-label="${i+1} 号场比赛模式"`)}</div></div>
+    <div id="dwrap${i}" class="stack ${c.mode==='s'||c.mode==='off'?'hide':''}">
+      <label>双打组合${select('preset'+i,comboNames,pre,`data-preset="${i}"`)}</label>
+      <details id="custom${i}" ${pre==='custom'?'open':''}><summary>自定义对阵组合</summary><div class="two" id="dk${i}">${Object.entries(doubles).map(([k,t])=>check('dc'+i+k,t,c.d.includes('*')||c.d.includes(k),`data-dcheck="${i}"`)).join('')}</div>
+      <div class="sm muted" style="padding-top:0">自由双打允许性别未填写。勾选自定义组合时，性别需完整。</div></details>
+    </div>
+    <label id="swrap${i}" class="${c.mode==='off'?'hide':''}"><span id="slabel${i}">${c.mode==='d'?'临时单打限制':'单打组合'}</span>${select('sc'+i,singles,c.s)}</label>
+    </div>`
+ }
+ function readCourt(i){
+   const mode=$('#cm'+i).value,preset=$('#preset'+i).value;
+   const d=preset==='*'?['*']:Object.keys(doubles).filter(k=>$('#dc'+i+k).checked);
+   if((mode==='a'||mode==='d')&&!d.length)throw Error(`${i+1} 号场至少选择一种双打组合`);
+   return {mode,d:d.length?d:['*'],s:$('#sc'+i).value}
+ }
+ function settingsPage(){
+   const c=s.cfg,active=live(s).length>0;
+   return pageHead('活动设置','修改只影响之后的安排，已完成的比赛会保留。',btn('new','新建活动','add')+btn('saveSettings','保存设置','save','primary'))+
+    `<div class="subgrid"><section class="panel stack">
+    <h3 class="sectionTitle">${ic('settings')}轮转规则</h3>
+    <label>活动名称${txt('title',s.title)}</label>
+    <div class="two"><label>比赛节奏${select('flow',modes,c.mode,active?'disabled':'')}</label><label>公平依据${select('fair',fairNames,c.fair)}</label></div>
+    <div class="two"><label>匹配偏好${select('pref',prefs,c.pref)}</label><label>预计每场时长（分钟）<input type="number" min="1" max="180" value="${c.duration}" id="est"></label></div>
+    <label id="weightBox" class="${c.pref==='random'?'hide':''}">匹配权重<input id="weight" type="range" min="0" max="100" value="${c.balance}"><span class="spread"><small id="socialW">多换搭档 ${100-c.balance}%</small><small id="skillW">实力均衡 ${c.balance}%</small></span></label>
+    <h3 class="sectionTitle pt split">${ic('cup')}连打与休息</h3>
+    <div class="two"><label>最多连打${select('max',numbers(8,1,' 场'),c.max)}</label><label>达到上限后${select('rest',rests,c.rest)}</label></div>
+    <label>定时休息（分钟）<input id="mins" type="number" min="1" max="120" value="${c.mins}"></label>
+    ${info('默认为连打 2 场后优先休息。进入候场不会清零连打次数，须实际轮空或休满设定时间。休一局按原场下一局结束计算。')}
+    <div class="actions">${btn('rules','搭档限制','players','small')}${btn('backup','导出备份','export','small')}${btn('help','使用说明','help','small')}</div>
+    <div class="actions pt split">${btn('clear','清空当前活动','bin','bad small')}</div>
+    </section>
+    <section class="panel stack">
+    <div class="spread"><h3 class="sectionTitle">${ic('live')}场地安排</h3><div style="width:42%">${select('numCourts',numbers(6,1,' 片场地'),c.courts.length,active?'disabled aria-label="场地数量"':'aria-label="场地数量"')}</div></div>
+    ${active?info('比赛进行中。请先结束本场再修改该场规则，所有场地结束后可切换比赛节奏和场地数量。','att'):''}
+    <div class="spread wrap">${link('copyCourt','把 1 号场规则应用到全部','repeat')}${link('recommend','推荐场地搭配','bolt')}</div>
+    <div class="stack" id="editCourts">${c.courts.map((x,i)=>courtForm(i,x)).join('')}</div>
+    ${btn('saveSettings','保存并返回现场','check','primary')}</section></div>`
+ }
+ function readCfg(){
+   const cfg=copy(s.cfg);
+   cfg.courts=Array.from({length:+$('#numCourts').value},(_,i)=>readCourt(i));
+   if(cfg.courts.every(c=>c.mode==='off'))throw Error('请至少开启一片场地');
+   if(!$('#title').value.trim())throw Error('请输入活动名称');
+   cfg.mode=$('#flow').value;cfg.fair=$('#fair').value;cfg.pref=$('#pref').value;
+   cfg.max=+$('#max').value;cfg.balance=+$('#weight').value;cfg.rest=$('#rest').value;
+   cfg.mins=+$('#mins').value;cfg.duration=+$('#est').value;
+   if(!Number.isInteger(cfg.duration)||cfg.duration<1||cfg.duration>180)throw Error('每场时长请输入 1～180 之间的整数');
+   if(!Number.isInteger(cfg.mins)||cfg.mins<1||cfg.mins>120)throw Error('休息时间请输入 1～120 之间的整数');
+   for(const g of live(s)){
+     const old=s.cfg.courts[g.c],next=cfg.courts[g.c];
+     if(!next||next.mode!==old.mode||next.d.slice().sort().join()!==old.d.slice().sort().join()||next.s!==old.s)
+       throw Error(`${g.c+1} 号场还在比赛，请先结束本场`);
+   }
+   return cfg
+ }
+ function matchrow(g,op=''){
+   return `<div class="matchrow"><div>${tag(g.c+1+' 号 · '+matchType(g),g.insert?'orange':'')}${g.end?`<small style="display:block">${duration(g.end-g.start,false)}</small>`:''}</div><div class="left">${esc(team(g.teams[0]))}</div><div class="mid">${g.score?g.score.join(' : '):'VS'}</div><div>${esc(team(g.teams[1]))}</div><div>${op}</div></div>`
+ }
+ function schedulePage(){
+   const sync=s.cfg.mode==='sync',rows=s.history.slice().reverse();
+   const running=live(s);
+   const hist=`<section class="panel"><h3 class="mb">已完成 · ${rows.length} 场</h3>${rows.map(g=>`<div class="minor muted pt">${g.sync?'第 '+g.rnd+' 轮':'本场第 '+g.rnd+' 局'}　${date(g.start)}${g.over?' · 临时放宽连打限制':''}</div>${matchrow(g,link('hscore:'+g.serial,g.score?'修改':'补分'))}${g.bench?.length?`<details class="historyRest"><summary>${g.sync?'本轮轮休':'开场时场边'} · ${g.bench.length} 人</summary><div>${g.bench.map(esc).join('、')}</div></details>`:''}`).join('')||'<p class="muted">结束比赛后将在这里记录。</p>'}</section>`;
+   const future=sync?`<section class="panel stack">
+     <div class="wrap spread"><h3>预排赛程</h3><div class="row tight"><div>${select('planN',numbers(30,1,' 轮'),s.plan.length||6,'aria-label="预排轮数"')}</div>${btn('generate',s.plan.length?'重新生成':'生成赛程','shuffle','primary small')}${s.plan.length?icon('dropPlan','清除预排','bin'):''}</div></div>
+     ${info('可预排 1～30 轮，按每场 '+s.cfg.duration+' 分钟估算。锁定的轮次会在重新生成时保留。实际开场前再核对休息与出勤情况。')}</section>
+     ${s.plan.map((r,i)=>{
+       const bench=people(s).filter(p=>!r.games.flatMap(ids).includes(p.id)).map(p=>esc(p.name));
+       return `<section class="panel"><div class="spread roundhead"><h3 class="row">第 ${r.round} 轮 ${r.locked?tag('已锁定'):''}${r.pause?tag('先短休','orange'):''}</h3>${btn('lock:'+i,r.locked?'解锁':'锁定',r.locked?'unlock':'lock','small')}</div>
+       ${r.games.map(g=>matchrow(g,r.locked?'':icon(`editPlan:${i}:${g.c}`,'调整本场','edit'))).join('')}
+       <div class="minor muted split pt">轮休　${bench.join('、')||'无'}</div></section>`
+     }).join('')||`<section class="panel"><h3 class="mb">${s.wave?'下轮建议':'本轮建议'}</h3>${(s.wave?nextGames:draft).map(g=>matchrow(g)).join('')||'暂无可用对阵'}</section>`}`:
+    `<section class="panel stack">${info('各场独立模式按实际结束时间补位。需要整轮预排时，请切换到统一轮次。')}<h3>空场建议</h3>${draft.map(g=>matchrow(g)).join('')||'暂无空场对阵'}</section>`;
+   return pageHead('赛程与记录',`${modes[s.cfg.mode]} · 共完成 ${rows.length} 场`,btn('exportMenu','导出与分享','share'))+
+    `<div class="stack">${running.length?`<section class="panel"><h3 class="mb">正在比赛</h3>${running.map(g=>matchrow(g,link('score:'+g.c,'比分'))).join('')}</section>`:''}
+    ${selectRow({future:'接下来',history:'比赛历史'},scheduleTab,'scheduleTab')}${scheduleTab==='history'?hist:future}</div>`
+ }
+function statData(){
+   const rel=R.relations(s),pool=s.players.filter(p=>!p.hidden||p.games),busy=occupied(s);
+   const now=Date.now();
+   const headers=['球员','总场次','双打','单打','上场时间','休息段数','累计等待','最长连打','搭档数','搭档覆盖','对手数','胜 / 负 / 平','整轮轮空'];
+   const eligiblePairs=[...eligible.matches];
+   function data(p){
+     const others=pool.filter(q=>q.id!==p.id).map(q=>key(q.id,p.id));
+     const all=others.filter(k=>eligible.matches.has(k));
+     const done=all.filter(k=>rel.pairs[k]);
+     let wait=p.wait+(s.started&&p.status==='ready'&&!busy.has(p.id)?Math.max(0,now-p.idle):0);
+     return [p.name,p.games,p.games-p.singles,p.singles,duration(p.ms),p.rests,duration(wait),p.peak,others.filter(k=>rel.pairs[k]).length,all.length?`${Math.round(100*done.length/all.length)}% (${done.length}/${all.length})`:'—',others.filter(k=>rel.opps[k]).length,rel.wld[p.id].join(' / '),p.skips||0]
+   }
+   return {rel,pool,rows:[headers,...pool.map(data)],covered:eligiblePairs.filter(k=>rel.pairs[k]).length,possible:eligiblePairs.length}
+ }
+ function statsPage(){
+   const {rel,pool,rows,covered,possible}=statData(),pairs=statsTab==='pairs';
+   const matrix=pool.map(p=>`<tr><td>${esc(p.name)}</td>${pool.map(q=>{
+     const k=key(p.id,q.id),n=(pairs?rel.pairs:rel.opps)[k]||0,skip=p===q||pairs&&!eligible.matches.has(k)&&!n;
+     return `<td class="${skip?'mutecell':n?'played':'fresh'}" title="${esc(p.name+' / '+q.name)}">${skip?'—':n}</td>`
+   }).join('')}</tr>`).join('');
+   const summary=`<div class="summary">${metric('完成比赛',s.history.length)}${metric('双打场数',s.history.filter(g=>ids(g).length===4).length)}${metric('单打场数',s.history.filter(g=>ids(g).length===2).length)}${metric('可搭组合覆盖',possible?`${covered} / ${possible}`:'—')}</div>`;
+   const table=statsTab==='members'?`<thead><tr>${rows[0].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.slice(1).map(a=>`<tr>${a.map(v=>`<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody>`:`<thead><tr><th>${pairs?'搭档':'对手'}</th>${pool.map(p=>`<th>${esc(p.name)}</th>`).join('')}</tr></thead><tbody>${matrix}</tbody>`;
+   return pageHead('活动统计','上场时间和胜负按已完成的比赛统计。',btn('exportMenu','导出与分享','share'))+
+     `<div class="stack">${summary}<section class="panel stack">${selectRow({members:'个人统计',pairs:'搭档矩阵',opps:'对手矩阵'},statsTab,'statsTab')}
+     <div class="sheet"><table>${table}</table></div>
+     <div class="minor muted">${statsTab==='members'?'左右滑动可查看全部指标。等待包含在场轮休。休息段按连打后实际休息计算，整轮轮空包含首轮未上场，只统计统一轮次。胜负只计有比分的比赛。':`数字为历史${pairs?'搭档':'交手'}次数，橙色 0 表示未${pairs?'搭档':'交手'}。${pairs?'横线表示本人或当前规则不可配对。':''}`}</div></section>
+     ${info('搭档覆盖率为已合作的可行搭档数 ÷ 当前规则下可合作的搭档数。统计保留退场前的比赛记录。')}</div>`
+ }
+
+let pending=null;
+ function toast(msg){
+   clearTimeout(toastTimer);
+   if(dlg.open){$('#formError').textContent=msg;return}
+   $('#toast').textContent=msg;$('#toast').className='show';
+   toastTimer=setTimeout(()=>$('#toast').className='',3400)
+ }
+ function close(){dlg.close();pending=null;dlg.innerHTML=''}
+ function modal(title,body,footer='',wide=false){
+   dlg.style.width=wide?'min(690px, 97vw)':'';
+   dlg.innerHTML=`<div class="dialoghead"><h2 id="modalTitle">${esc(title)}</h2>${icon('close','关闭','close')}</div><div class="dialogbody">${body}</div><div id="formError" role="alert"></div>${footer?`<div class="dialogfoot">${footer}</div>`:''}`;
+   if(!dlg.open)dlg.showModal();
+   $('.dialogbody').scrollTop=0;
+ }
+ const cancel=()=>btn('close','取消');
+ const footer=(a,t,k='check')=>cancel()+btn(a,t,k,'primary');
+ function ask(t,body,ok,fn,danger=false){
+   modal(t,body,cancel()+btn('confirmed',ok,danger?'':'check',danger?'bad':'primary'));pending=fn
+ }
+ const listBtn=(a,iconId,title,sub)=>`<button data-act="${a}" class="listbtn">${ic(iconId)}<span class="grow"><b>${title}</b><small>${sub}</small></span>${ic('right')}</button>`;
+ const field=(t,html)=>`<label>${t}${html}</label>`;
+ const newName=()=>`${new Date().getMonth()+1}月${new Date().getDate()}日羽球局`;
+ function parseBatch(raw){
+   const chunks=raw.split(/[\n,，、;；]+/).map(x=>x.trim().replace(/^\d{1,2}[.、．)]\s*/,'')).filter(Boolean);
+   const values=[];
+   for(let line of chunks){
+     let [name,sex,skill,play,insert]=line.split(/[\s|｜]+/);
+     if(sex&&!['男','女','未设','未设置','M','F','U','男生','女生'].includes(sex)){
+       for(const label of line.split(/\s+/))values.push({name:label});
+       continue
+     }
+     if(skill&&(!Number.isInteger(+skill)||+skill<0||+skill>10))throw Error('实力请填写 1～10 的整数，不填可用 0');
+     values.push({name,sex:({男:'M',女:'F',男生:'M',女生:'F',M:'M',F:'F'})[sex]||'U',skill:+skill||0,play:({单:'s',单打:'s',双:'d',双打:'d'})[play]||'a',insert:insert!=='否'});
+   }
+   return values
+ }
+ function checkPlayers(values,existing=[]){
+   if(values.length+existing.length>20)throw Error('每个活动最多 20 名球员。请检查是否重复粘贴');
+   let all=new Set(existing.map(p=>p.name));
+   for(const p of values){
+     if(!p.name||p.name.length>16)throw Error('每位球员需填写 1～16 个字符的昵称');
+     if(all.has(p.name))throw Error(`“${p.name}”重复，请给同名球友加上区别`);
+     all.add(p.name)
+   }
+ }
+ function batchInput(){
+   return `<label>粘贴名单<textarea id="raw" rows="5" maxlength="1800" placeholder="陈明 男 6&#10;小夏 女 5&#10;阿杰&#10;小柯"></textarea>
+   <small>每行一人，可写“昵称 性别 实力”，也可以用逗号分隔昵称。性别和实力可稍后编辑。</small></label>`
+ }
+ function newDialog(kind){
+   const fresh=kind==='new',replace=kind==='replace';
+   if(!fresh&&!replace){modal('批量添加球员',`<div class="stack">${batchInput()}<div id="quickTip" class="minor muted"></div></div>`,footer('batchSave:batch','添加到名单'));return}
+   modal(fresh?'新建活动':'换成我的名单',`<div class="stack">
+    ${field('活动名称',txt('newTitle',newName()))}
+    <div class="two newGroup">${field('人数',select('newCount',numbers(17,4,' 人'),fresh?6:people(s).length))}${field('场地',select('newCourts',numbers(6,1,' 片'),fresh?1:s.cfg.courts.length))}${field('场地模式',select('newMode',{d:'双打',s:'单打',a:'单双打自动'},'d'))}
+    ${field('比赛节奏',select('newFlow',modes,s.cfg.mode))}</div>
+    ${batchInput()}<small>留空将生成“球友 01”等占位名。粘贴时以实际名单人数为准。</small>
+    <div id="quickTip"></div>
+    ${check('newInsert','新球员默认接受临时单打（可逐人修改）',true)}
+    <small>${s.demo&&!s.history.length?'空白示例会被替换，其他活动不受影响。':'当前活动将自动存入“我的活动”。'}可在设置中逐片调整场地和轮换规则。</small></div>`,footer('batchSave:'+kind,'创建并预览','play'));
+   quickTip()
+ }
+ function proposedModes(n,num){
+   if(n===4&&num===1)return ['d'];
+   if(n===5&&num===1||n===10&&num===2)return Array(num).fill('d');
+   const max=Math.floor(n*3/4);
+   let best=[],score=-Infinity;
+   for(let d=0;d<=num;d++)for(let a=0;a+d<=num;a++){
+     const slots=4*d+2*a;
+     if(!slots||slots>max||4*d+3*a>n)continue;
+     const fit=(d+a)*100+slots*2-((slots*3>n*2)?2:0);
+     if(fit>score){score=fit;best=Array(d).fill('d').concat(Array(a).fill('s'))}
+   }
+   return best.length?best:['s']
+ }
+ function quickTip(){
+   if(!$('#quickTip'))return;
+   try{
+     const vals=parseBatch($('#raw').value);
+     if(!$('#newMode')){$('#quickTip').textContent=`本次识别 ${vals.length} 人`;return}
+     const n=vals.length||+$('#newCount').value,k=+$('#newCourts').value,m=$('#newMode').value;
+     $('#newCount').disabled=!!vals.length;
+     if(vals.length&&n>=4&&n<=20)$('#newCount').value=n;
+     if(n<4||n>20)throw Error('请输入 4～20 人的完整名单');
+     const rec=proposedModes(n,k),d=rec.filter(x=>x==='d').length;
+     const fake=R.create();fake.cfg.courts=Array.from({length:k},()=>R.court(m));fake.players=Array.from({length:n},()=>({status:'ready'}));
+     const message=R.loadAdvice(fake);
+     $('#quickTip').innerHTML=info(`<b>${n} 人 · ${k} 片场</b>　${esc(message||'当前人数可以安排轮休。')}<br>可选搭配　${d} 片双打，${rec.length-d} 片单打${k>rec.length?`，${k-rec.length} 片暂关`:''}。${check('useRec','使用这套推荐搭配',false)}`,message?'att':'');
+   }catch(e){$('#quickTip').textContent=e.message}
+ }
+ function editPlayer(id){
+   const p=byId(s,id)||{id:0,name:'',sex:'U',skill:0,play:'a',insert:true};
+   const busy=occupied(s).has(p.id);
+   modal(id?'编辑球员':'添加球员',`<div class="stack">${field('姓名或昵称',txt('pname',p.name,16,'例如 小林'))}
+    <div class="two">${field('性别',select('psex',sexNames,p.sex))}${field('实力',select('plevel',{0:'未设置',...numbers(10,1,' 级')},p.skill))}</div>
+    ${field('参与意愿',select('pplay',playNames,p.play))}
+    ${check('pinsert','接受临时插入单打',p.insert,p.play==='d'?'disabled':'')}
+    <small>实力等级为 1～10，数值越高代表水平越高。未设置时使用在场球友平均水平。</small>
+    ${busy?info('修改项目偏好和性别只对之后的排场生效。'):''}
+    ${id&&!busy?`<div>${btn('deleteP:'+p.id,'移除球员','bin','small bad')}</div>`:''}</div>`,footer('saveP:'+p.id,id?'保存修改':'加入活动'));
+   if(!id)$('#pname').focus()
+ }
+ function person(id){
+   const p=byId(s,id),q=getStatus(p),busy=occupied(s).has(id);
+   const actions=busy?info('比赛结束后可安排休息或退场。换错球员可先撤销开场，再调整对阵。'):
+   p.status!=='ready'?listBtn('status:'+id+':resume','play',p.status==='away'?'回到候场':'重新加入','按在场球员的进度参与后续轮换'):
+   `<div>${q.type==='rest'?listBtn('status:'+id+':clear','play','提前结束休息','由组织者确认已恢复，解除本次连打保护'):''}
+   <div class="spread" style="padding:9px 10px"><label>休息分钟<input type="number" id="personalMin" min="1" max="120" value="${s.cfg.mins}" style="max-width:110px"></label>${btn('status:'+id+':clock',p.hold?'重新计时':'定时休息','cup','faint')}</div>
+   ${listBtn('status:'+id+':skip','timer','休息一局',`等 ${courtIds(s).includes(p.last)?p.last+1:courtIds(s)[0]+1} 号场接下来的完整一局结束`)}
+   ${listBtn('status:'+id+':queue','players','进入候场','不清零连打次数，到达上限仍需轮休')}
+   ${listBtn('status:'+id+':away','pause','暂时离开','暂不参与排场，保留个人记录')}
+   ${listBtn('status:'+id+':gone','flag','提前退场','本次不再安排，保留历史比赛')}</div>`;
+   modal(p.name,`<div class="stack"><div class="row">${avatar(p)}<div class="grow"><b>${playNames[p.play]}</b><br><small>${sexNames[p.sex]} · ${p.skill?'Lv.'+p.skill:'实力未设置'}</small></div>${tag(q.label,q.cl)}</div>
+   <div class="two">${metric('已打场次',p.games)}${metric('连续上场',p.streak)}</div>${actions}</div>`,btn('edit:'+id,'编辑信息','edit')+btn('close','完成','','primary'))
+ }
+ function rulesDialog(){
+   const list=s.players.filter(p=>p.status!=='gone'&&p.play!=='s');
+   modal('搭档限制',`<div class="stack">
+   <p>固定搭档只能一起组队，禁止搭档不能组队，优先搭档在公平轮转的基础上优先考虑。只影响双打。</p>
+   ${list.length>=2?`<div class="two">${field('球员一',select('ra',pNameList(list),list[0].id))}${field('球员二',select('rb',pNameList(list),list[1].id))}</div>
+   ${field('关系',select('rule',rNames,'wish'))}${btn('addRule','添加或更新限制','add','faint')}`:info('至少需要两名愿意打双打的球员。')}
+   ${Object.entries(s.rules).map(([k,v])=>`<div class="spread line"><div class="grow wraptext">${esc(k.split('-').map(id=>name(id)).join(' / '))}</div>${tag(rNames[v])}${icon('delRule:'+k,'移除限制','bin')}</div>`).join('')||'<small>当前没有特殊搭档限制</small>'}</div>`,btn('close','完成','check','primary'))
+ }
+function swapDialog(c,i=-1){
+   let games=i<0?draft:s.plan[i].games;
+   const game=games.find(x=>x.c===c),co=s.cfg.courts[c];
+   if(i<0&&s.plan[0]?.locked)return toast('本轮已锁定，请先在赛程页解锁');
+   const single=game?game.teams[0].length===1:co.mode==='s';
+   const curr=game?ids(game):[];
+   const list=Object.fromEntries(people(s).map(p=>[p.id,p.name+(i<0&&occupied(s).has(p.id)?'（比赛中）':i<0&&R.blocked(s,p,extra)?'（休息中）':games.some(g=>g.c!==c&&ids(g).includes(p.id))?'（其他场）':'')]));
+   const pick=(side,j,idx)=>`<label id="f${side}${j}">${side} 队球员 ${j+1}${select('m'+side+j,{'':'选择球员',...list},curr[idx]||'')}</label>`;
+   modal((i>=0?'第 '+s.plan[i].round+' 轮 · ':'')+(c+1)+' 号场调整对阵',`<div class="stack">
+   ${field('项目',select('manualType',co.mode==='s'?{s:'单打'}:{d:'双打',s:co.mode==='d'?'临时插入单打':'单打'},single?'s':'d'))}
+   <div class="two"><div class="stack">${pick('A',0,0)}${pick('A',1,single?8:1)}</div><div class="stack">${pick('B',0,single?1:2)}${pick('B',1,single?9:3)}</div></div>
+   <small>可直接调换两人位置。跨场换人时，会把被替换的球员补到对方场地，保存时检查所有对阵。</small>
+   ${game&&games.length>1?btn(`omit:${i}:${c}`,'本轮暂时空出该场','minus','small'):''}</div>`,footer(`swapSave:${i}:${c}`,'保存对阵'));
+   toggleMatch()
+ }
+ function toggleMatch(){
+   for(const t of ['A','B'])$('#f'+t+'1').classList.toggle('hide',$('#manualType').value==='s')
+ }
+ function scoreDialog(g,mode){
+   const editing=mode==='hist',ending=mode==='finish';
+   const part=i=>`<div class="stack center"><div class="bold wraptext">${esc(team(g.teams[i]))}</div><input aria-label="${i?'B':'A'} 队得分" id="score${i}" type="number" inputmode="numeric" min="0" max="999" placeholder="—" value="${g.score?.[i]??''}"><div class="row">${btn('point:'+i+':-1','−')}${btn('point:'+i+':1','＋','','faint')}</div></div>`;
+   modal((g.c+1)+' 号场 · '+(ending?'结束本场':'比赛比分'),`<div class="stack">
+   <div class="two scoreEntry">${part(0)}${part(1)}</div><p>双方都留空即可跳过比分。只有已结束且填写比分的比赛计入胜负。</p>
+   ${link('resetScore','清除比分','undo')}${!editing&&s.cfg.mode==='free'?info('本场结束后重新排人，其他场地继续比赛。'):''}</div>`,
+   cancel()+(!ending&&!editing?btn('finishScore:'+g.c,'保存并结束','check','faint'):'')+btn(editing?'histSave:'+g.serial:ending?'finishScore:'+g.c:'saveScore:'+g.c,ending?'确认结束':'保存比分',ending?'check':'save','primary'))
+ }
+ function getScore(){
+   const sv=[$('#score0'),$('#score1')];
+   if(sv.every(e=>!e.value&&!e.validity.badInput))return null;
+   if(sv.some(e=>!e.value||!e.checkValidity()||!Number.isInteger(+e.value)))throw Error('两队请都填写 0～999 的整数，或全部留空');
+   return sv.map(e=>+e.value)
+ }
+ function launchDialog(games,go){
+   const bench=people(s).filter(p=>!games.concat(live(s)).flatMap(ids).includes(p.id));
+   const inserted=games.some(x=>x.insert);
+   if(!extra&&!inserted)return go();
+   ask(extra?'确认放宽连打上限':'确认本次插入单打',
+   `<div class="stack">${info(extra?'只对本次开场放宽自动连打限制，球员主动申请的休息仍然有效。':'下局恢复原场地设置。只有接受临时单打的球员会被安排。','att')}
+   ${games.map(g=>matchrow(g)).join('')}<p>本次轮休　${bench.map(p=>esc(p.name)).join('、')||'无'}</p></div>`,'确认开场',go)
+ }
+ function courtMenu(c){
+   const active=s.running[c],free=!active&&!s.wave&&!s.clock;
+   const g=draft.find(x=>x.c===c);
+   modal((c+1)+' 号场 · '+cname(s.cfg.courts[c]),
+   `<div>${active?listBtn('score:'+c,'score','记录比分','支持输入分数或逐分累加')+listBtn('end:'+c,'end','结束本场','结算时长并更新轮休情况'):''}
+   ${free?listBtn('swap:'+c,'swap','手动排场','指定两队球员或插入单打'):''}
+   ${free&&s.cfg.courts[c].mode==='d'&&!s.plan.length?listBtn('insert:'+c,'user',g?.insert?'改回双打':'临时插入单打','仅影响本次对阵，开场时确认'):''}
+   ${!active?listBtn('court:'+c,'settings','场地设置','修改项目、组合或临时关闭场地'):''}
+   ${listBtn('preview:'+c,'schedule','预览下一场','按预计结束时间安排，开场前会再次检查')}</div>`)
+ }
+ function library(){
+   modal('我的活动',`<div class="stack"><div class="actions">${btn('new','新建活动','add','primary small')}${btn('backup','备份当前','export','small')}${btn('import','导入备份','import','small')}</div>
+   ${info('活动保存在当前浏览器。更换设备或移动文件前请先导出备份。')}
+   <div class="line"><div class="spread"><b class="wraptext">${esc(s.title)}</b>${tag('当前活动')}</div><small>${date(s.created)} · ${people(s).length} 人 · 已打 ${s.history.length} 场</small></div>
+   ${archive.map((a,i)=>`<div class="spread line"><div class="grow"><b class="wraptext">${esc(a.title)}</b><br><small>${date(a.created)} · ${a.players.filter(p=>!p.hidden).length} 人 · 已打 ${a.history.length} 场</small></div>${btn('openArchive:'+i,'打开','','small')}${icon('delArchive:'+i,'删除历史活动','bin')}</div>`).join('')||'<small>新建活动后，上一场正式活动会出现在这里。</small>'}</div>`,btn('close','完成','','primary'))
+ }
+ function help(){
+   modal('羽毛球多人轮转助手',`<div class="stack">
+    <h3>第一次使用</h3><p>点“新建活动”，粘贴 4～20 人名单，选择 1～6 片场地。只想快速试用时，直接用示例名单开场。</p>
+    <h3>现场换人</h3><p>统一轮次等所有比赛结束再一起换人。各场独立时，点某片场的“结束本场”，只有空场重新排人。下场建议会根据实际结束时间调整。</p>
+    <h3>球员与轮休</h3><p>点人名可主动休息、暂离或退场。休息一局要等原场下一局结束。定时休息按分钟计算。候场保留连打次数，真正休息后才清零。建议临时插入单打时，请在开场前确认。</p>
+    <h3>自动匹配</h3><p>先检查出勤、项目、性别和搭档限制，再优先安排打得少、等得久的球员。可按场次或时间计算。换搭档模式优先新组合，实力模式缩小两队等级和的差距。</p>
+    <h3>记录与备份</h3><p>比分可跳过，赛程页可以补录。上方的“我的活动”可切换活动、导入或导出备份。离线数据只存在本机，建议每次活动后导出备份。</p>
+    ${info('大字模式适合投屏。按 Esc 或点“退出大字”即可返回。请使用同一设备、同一个页面操作活动。')}
+    <small>羽球轮转助手　v1.0 · 单文件离线版</small></div>`,btn('close','知道了','check','primary'))
+ }
+
+function makeDemo(){
+   const v=R.create('周末羽球局');
+   v.cfg.courts=[R.court(),R.court()];v.demo=true;v.seed=62731;
+   demoNames.forEach((name,i)=>R.add(v,{name,sex:i%2?'F':'M',skill:[5,5,6,4,4,5,6,6,5,6,4,5][i]}));
+   return v
+ }
+ function save(){
+   s.updated=Date.now();
+   try{
+     const preview=manual&&!extra?draft:null;
+     const content=JSON.stringify({current:s,archive,preview});
+     localStorage.setItem(STORE,content);
+     unsafe=false;storageMsg='';
+   }catch{
+     unsafe=true;storageMsg='浏览器未能保存活动。请立即导出备份，避免关闭页面后丢失数据。'
+   }
+ }
+ function resetChoices(){
+   salt=0;extra=false;manual=false;forceCourt=null;noInsert=false;
+   changed=true
+ }
+ function snapshot(){
+   undoLog.push({state:copy(s),draft:copy(draft),manual,extra,salt,forceCourt,noInsert});
+   if(undoLog.length>24)undoLog.shift()
+ }
+ function reschedule(){
+   if(!s.plan.length)return '';
+   if(s.cfg.mode!=='sync'){
+     s.plan=[];return '已切换为各场独立模式，预排已清除。'
+   }
+   const result=R.forecast(s,s.plan.length,Date.now(),s.plan,0);
+   if(!result.error){s.plan=result.out;return ''}
+   if(s.plan.some(x=>x.locked))return result.error;
+   s.plan=[];return '当前不能完整预排，已改为实时排场。'
+ }
+ function change(fn,msg='',options={}){
+   const prev=copy(s);
+   snapshot();
+   let notice='';
+   try{
+     fn();
+     if(options.replan)notice=reschedule();
+   }catch(e){s=prev;undoLog.pop();throw e}
+   if(!options.keep)resetChoices();
+   save();close();if(options.keepForm&&page==='settings')head();else render();
+   if(msg||notice)toast(notice||msg)
+ }
+ function edit(fn,msg){change(fn,msg,{replan:true})}
+ function goPage(a){
+   if(!tabs.some(t=>t[0]===a))return;
+   close();big=false;page=a;render();window.scrollTo(0,0)
+ }
+ function undo(){
+   const before=undoLog.pop();if(!before)return;
+   s=before.state;extra=before.extra;manual=before.manual;salt=before.salt;forceCourt=before.forceCourt;noInsert=before.noInsert;
+   changed=R.tick(s);draft=before.draft;eligible=R.eligibility(s);
+   save();close();render();toast('已撤销上一步')
+ }
+ function activate(v,storeOld=true){
+   if(storeOld&&(!s.demo||s.history.length>0||s.started)&&v.id!==s.id)archive.unshift(copy(s));
+   archive=archive.filter(a=>a.id!==v.id);
+   s=v;resetChoices();undoLog=[];selected='all';statsTab='members';scheduleTab='future';
+   save();goPage('live')
+ }
+ function batchSave(kind){
+   let values=parseBatch($('#raw').value);
+   if(kind==='batch'){
+     if(!values.length)throw Error('请粘贴球员名单');
+     checkPlayers(values,s.players.filter(p=>!p.hidden));
+     edit(()=>{s.demo=false;values.forEach(p=>R.add(s,p))},`已添加 ${values.length} 人`);return
+   }
+   if(live(s).length)throw Error('当前还有比赛进行中，请结束后再新建活动');
+   if(!values.length)values=Array.from({length:+$('#newCount').value},(_,i)=>({name:'球友 '+pad(i+1)}));
+   checkPlayers(values);
+   if(values.length<4)throw Error('请至少输入 4 人');
+   const title=$('#newTitle').value.trim();
+   if(!title)throw Error('请输入活动名称');
+   const next=R.create(title),n=+$('#newCourts').value,m=$('#newMode').value;
+   next.cfg.mode=$('#newFlow').value;
+   const recommended=proposedModes(values.length,n);
+   next.cfg.courts=Array.from({length:n},(_,i)=>R.court($('#useRec')?.checked?(recommended[i]||'off'):m));
+   const insert=$('#newInsert').checked;
+   values.forEach(p=>R.add(next,{...p,insert:insert&&p.insert!==false&&p.play!=='d'}));
+   activate(next);toast('已创建活动。检查对阵后即可开场')
+ }
+ function savePlayer(id){
+   const p={name:$('#pname').value.trim(),sex:$('#psex').value,skill:+$('#plevel').value,play:$('#pplay').value,insert:$('#pinsert').checked&&$('#pplay').value!=='d'};
+   checkPlayers([p],s.players.filter(q=>q.id!==id&&!q.hidden));
+   if(p.play==='s'&&R.fixed(s)[id])throw Error('这位球员有固定搭档，请先解除再改为只打单打');
+   edit(()=>{s.demo=false;if(id)Object.assign(byId(s,id),p);else R.add(s,p)},id?'已更新球员':'已加入活动')
+ }
+ function saveRule(){
+   const a=+$('#ra').value,b=+$('#rb').value,t=$('#rule').value;
+   if(a===b)throw Error('请选择两名不同的球员');
+   const f=R.fixed(s);
+   if(t==='fix'&&(f[a]&&f[a]!==b||f[b]&&f[b]!==a))throw Error('其中有人已有固定搭档，请先移除原限制');
+   change(()=>s.rules[key(a,b)]=t,'',{replan:true,keepForm:true});rulesDialog()
+ }
+ function removePlayer(id){
+   const p=byId(s,id);
+   if(occupied(s).has(id))throw Error('请先结束该球员的比赛');
+   if(s.players.filter(p=>!p.hidden).length<=4)throw Error('活动名单至少保留 4 人，可改用提前退场');
+   if(s.plan.some(r=>r.locked&&r.games.flatMap(ids).includes(id)))throw Error('球员在预排的锁定轮次中，请先解锁');
+   ask('移除球员',`<p>确定移除 ${esc(p.name)} 及相关搭档限制？已完成的比赛和统计会保留。</p>`,'移除',()=>edit(()=>{
+     if(p.games){R.hold(s,p,'gone');p.hidden=true}
+     else s.players=s.players.filter(q=>q.id!==id);
+     Object.keys(s.rules).filter(k=>k.split('-').includes(String(id))).forEach(k=>delete s.rules[k])
+   },'已移除球员'),true)
+ }
+ function statusChange(id,how){
+   const p=byId(s,id);
+   if(!p||p.hidden)throw Error('该球员已移除');
+   if(occupied(s).has(id))throw Error('球员正在比赛');
+   const mins=+$('#personalMin')?.value||s.cfg.mins;
+   if(how==='clock'&&(!Number.isInteger(mins)||mins<1||mins>120))throw Error('请输入 1～120 分钟');
+   const go=()=>edit(()=>{
+     if(!R.hold(s,p,how,Date.now(),mins))throw Error('请先开启一片场地')
+     R.tick(s)
+   },'球员状态已更新');
+   if(how==='clear')return ask('确认提前恢复',`<p>确认 ${esc(p.name)} 已休息好，可以清除本次连打记录并重新上场？</p>`,'恢复候场',go);
+   go()
+ }
+ function setCourts(cfg,title){
+   const locked=s.plan.some(x=>x.locked);
+   if(cfg.mode!=='sync'&&locked)throw Error('预排中存在锁定轮次，请先解锁再切换比赛节奏');
+   const closed=s.players.filter(p=>p.hold?.type==='skip'&&(!cfg.courts[p.hold.c]||cfg.courts[p.hold.c].mode==='off'));
+   if(closed.length)throw Error(`${closed.map(p=>p.name).join('、')} 正按原场休一局，请先改成定时休息再关闭该场地`);
+   page='live';window.scrollTo(0,0);
+   edit(()=>{s.cfg=cfg;if(s.title!==title)s.demo=false;s.title=title},'设置已保存')
+ }
+ function updateCards(n){
+   const old=$$('#editCourts [data-cform]');
+   if(n<old.length)old.slice(n).forEach(el=>el.remove());
+   for(let i=old.length;i<n;i++)$('#editCourts').insertAdjacentHTML('beforeend',courtForm(i,s.cfg.courts[i]||R.court()))
+ }
+ function recommend(){
+   if(live(s).length)throw Error('比赛进行中，请稍后再调整场地');
+   const n=+$('#numCourts').value,recs=proposedModes(people(s).length,n);
+   const modes=Array.from({length:n},(_,i)=>recs[i]||'off');
+   ask('推荐场地搭配',`<p>${people(s).length} 人，按可轮休的人数估算。建议采用以下搭配，保存设置后生效。</p><div class="stack mt">${modes.map((t,i)=>`<div class="spread line">${i+1} 号场${tag(cmodes[t])}</div>`).join('')}</div>`,'应用到表单',()=>{
+     close();
+     for(let i=0;i<n;i++){$('#cm'+i).value=modes[i];courtVisibility(i)}
+   })
+ }
+ function courtVisibility(i){
+   const mode=$('#cm'+i).value;
+   $('#dwrap'+i).classList.toggle('hide',mode==='s'||mode==='off');$('#swrap'+i).classList.toggle('hide',mode==='off');
+   $('#slabel'+i).textContent=mode==='d'?'临时单打限制':'单打组合'
+ }
+ function saveCourt(c){
+   const cfg=copy(s.cfg);
+   if(s.running[c])throw Error('请先结束本场');
+   cfg.courts[c]=readCourt(c);
+   if(!cfg.courts.some(c=>c.mode!=='off'))throw Error('请保留至少一片开放场地');
+   setCourts(cfg,s.title)
+ }
+ function generate(n){
+   if(s.plan.slice(n).some(x=>x.locked))throw Error('缩短赛程会移除锁定轮次，请先解锁');
+   const r=R.forecast(s,n,Date.now(),s.plan,++salt);
+   if(r.error)throw Error(r.error);
+   change(()=>s.plan=r.out,`已生成 ${n} 轮赛程`)
+ }
+ function editDraft(games,i){
+   if(i<0&&s.plan.length)i=0;
+   if(i>=0){
+     if(s.plan[i]?.locked)throw Error('请先解锁轮次');
+     const plan=copy(s.plan);
+     plan[i].games=games;
+     const r=R.forecast(s,plan.length,Date.now(),plan.map((x,j)=>({...x,locked:j<=i||x.locked})),0);
+     if(r.error)throw Error(r.error);
+     r.out.forEach((x,j)=>x.locked=plan[j].locked);
+     change(()=>s.plan=r.out,'已调整赛程，后续未锁定轮次已重新计算');return
+   }
+   const why=R.validate(s,games,extra);if(why)throw Error(why);
+   snapshot();draft=games;manual=true;changed=false;save();close();render();toast('本轮对阵已更新')
+ }
+ function manualSave(i,c){
+   const single=$('#manualType').value==='s';
+   const teams=['A','B'].map(x=>Array.from({length:single?1:2},(_,j)=>+$('#m'+x+j).value));
+   const newIds=teams.flat();
+   if(newIds.some(x=>!x)||new Set(newIds).size!==newIds.length)throw Error('请选满两队，且不能重复选择同一人');
+   const games=copy(i<0?draft:s.plan[i].games);
+   const old=games.find(g=>g.c===c),gone=old?ids(old).filter(x=>!newIds.includes(x)):[];
+   for(const g of games)if(g.c!==c)for(const t of g.teams)for(let j=0;j<t.length;j++)if(newIds.includes(t[j])){
+     if(!gone.length)throw Error(`${name(t[j])} 已分配给 ${g.c+1} 号场，无法自动补位`);
+     t[j]=gone.shift()
+   }
+   const g={c,teams,insert:single&&s.cfg.courts[c].mode==='d'};
+   if(old)Object.assign(old,g);else games.push(g);
+   editDraft(games,i)
+ }
+ function goStart(c=null){
+   const games=c==null?draft:draft.filter(g=>g.c===c);
+   if(c!=null&&s.cfg.mode==='sync')throw Error('统一轮次请使用全部开始');
+   const why=R.validate(s,games,extra);if(why)throw Error(why);
+   launchDialog(games,()=>change(()=>{
+     const error=R.begin(s,games,Date.now(),extra);if(error)throw Error(error)
+   },`已开场 · ${games.length} 片场地`))
+ }
+ function startRest(){
+   if(live(s).length)throw Error('请先结束正在进行的比赛，再安排集体休息');
+   modal('集体短休',`<div class="stack">${field('休息时长（分钟）',`<input id="allMinutes" min="1" max="120" type="number" value="${s.cfg.mins}">`)}<p>到时自动恢复候场并重新匹配。完整短休可以替代系统安排的原场轮休。球员单独申请的休息仍然保留。</p></div>`,footer('pauseAll','开始休息','cup'))
+ }
+ function tryShuffle(){
+   if(s.plan.length){
+     if(s.plan[0].locked)throw Error('本轮已锁定，请到赛程页解锁');
+     return generate(s.plan.length)
+   }
+   snapshot();salt++;forceCourt=null;noInsert=false;extra=false;
+   const prior=draft.map(g=>g.teams.map(t=>t.join()).join('|')).join('/');
+   for(let i=0;i<4;i++){
+     changed=true;refreshDraft();
+     if(draft.map(g=>g.teams.map(t=>t.join()).join('|')).join('/')!==prior)break;
+     salt++
+   }
+   for(const g of draft)if((salt+g.c)%2)g.teams.reverse();
+   manual=true;save();render();toast('已按当前规则重新匹配')
+ }
+function act(a,b,d){
+   const i=+b,c=+d;
+   if(a==='close'){close();return}
+   if(a==='confirmed'){const fn=pending;return fn?.()}
+   if(a==='nav')return goPage(b);
+   if(a==='help')return help();
+   if(a==='jumpQueue')return $('.queue').scrollIntoView({behavior:'smooth',block:'center'});
+   if(a==='new'||a==='replace'||a==='batch'){
+     if(a!=='batch'&&live(s).length)throw Error('正在比赛，请结束后再新建活动');
+     if(a==='replace'&&s.demo&&s.history.length)return ask('更换示例名单','<p>示例活动已有比赛，替换名单会重置示例记录。可先在“我的活动”中导出备份。</p>','继续',()=>newDialog(a));
+     return newDialog(a)
+   }
+   if(a==='batchSave')return batchSave(b);
+   if(a==='add'||a==='edit')return editPlayer(i||0);
+   if(a==='saveP')return savePlayer(i);
+   if(a==='deleteP')return removePlayer(i);
+   if(a==='person')return person(i);
+   if(a==='status')return statusChange(i,d);
+   if(a==='rules')return rulesDialog();
+   if(a==='addRule')return saveRule();
+   if(a==='delRule'){change(()=>delete s.rules[b],'',{replan:true,keepForm:true});rulesDialog();return}
+   if(a==='rename')return modal('修改活动名称',field('活动名称',txt('title2',s.title)),footer('saveTitle','保存'));
+   if(a==='saveTitle'){
+     const title=$('#title2').value.trim();if(!title)throw Error('活动名称不能为空');
+     return change(()=>{s.demo=false;s.title=title},'活动名称已更新',{keep:true})
+   }
+   if(a==='mode'){
+     if(live(s).length)throw Error('结束当前比赛后可以切换轮次模式');
+     return modal('比赛节奏',`<div class="stack">${field('选择轮换方式',select('quickFlow',modes,s.cfg.mode))}
+      <p>统一轮次可以整轮预排。各场独立按结束先后补位，切换后清除尚未开始的预排。</p>
+      ${s.plan.some(x=>x.locked)?info('存在锁定轮次，切换前请先解锁。','att'):''}</div>`,footer('setFlow','确定'))
+   }
+   if(a==='setFlow')return setCourts({...s.cfg,mode:$('#quickFlow').value},s.title);
+   if(a==='saveSettings')return setCourts(readCfg(),$('#title').value.trim());
+   if(a==='copyCourt'){
+     const first=readCourt(0);if(first.mode==='off')throw Error('请先开启 1 号场');
+     if(live(s).length)throw Error('请等所有比赛结束后应用');
+     $$('#editCourts .courtEdit').slice(1).forEach((el,k)=>el.outerHTML=courtForm(k+1,first));
+     return toast('已复制 1 号场规则，请保存设置')
+   }
+   if(a==='recommend')return recommend();
+   if(a==='court')return modal(`${i+1} 号场设置`,courtForm(i,s.cfg.courts[i]),footer('courtSave:'+i,'保存'));
+   if(a==='courtSave')return saveCourt(i);
+   if(a==='cmenu')return courtMenu(i);
+   if(a==='preview'){
+     const g=nextGames.find(x=>x.c===i);
+     return modal(`${i+1} 号场 · 下一场建议`,g?`<div class="stack">${matchrow(g)}${info('这是按预计时长推算的建议，其他场地、临时离开或休息状态改变后可能调整。')}</div>`:'<p>暂时没有可用对阵。可以安排短休或检查场地规则。</p>',btn('close','知道了','','primary'))
+   }
+   if(a==='swap')return swapDialog(i);
+   if(a==='swapSave')return manualSave(i,c);
+   if(a==='omit')return editDraft((i<0?draft:s.plan[i].games).filter(g=>g.c!==c),i);
+   if(a==='decline'||a==='insert'||a==='extra'||a==='revertExtra'){
+     if(s.wave)throw Error('统一轮次需先完成当前比赛');
+     if(s.plan.length)throw Error('请在赛程页调整或清除预排后再使用实时排场');
+     const update=()=>{
+       const insert=a==='insert'&&!draft.find(g=>g.c===i)?.insert;
+       if(insert&&!R.draw(s,Date.now(),{force:i}).some(g=>g.c===i&&g.insert))throw Error('没有两名愿意并能参加临时单打的球员，请调整项目或手动指定球员');
+       snapshot();resetChoices();extra=a==='extra';forceCourt=insert?i:null;noInsert=a==='decline'||a==='insert'&&!insert;
+       close();render();save()
+     };
+     if(a==='extra')return ask('预览放宽连打限制的方案','<p>本次可以调用达到上限的球员。请先确认球员体力允许。手动休息和项目限制仍然有效。</p>','查看方案',update);
+     return update()
+   }
+   if(a==='shuffle')return tryShuffle();
+   if(a==='startAll'||a==='start')return goStart(a==='startAll'?null:i);
+   if(a==='score'||a==='end')return scoreDialog(s.running[i],a==='end'?'finish':'score');
+   if(a==='hscore')return scoreDialog(s.history.find(x=>x.serial===i),'hist');
+   if(a==='point'){
+     const el=$('#score'+i);el.value=Math.min(999,Math.max(0,(+el.value||0)+c));
+     const other=$('#score'+(1-i));if(!other.value)other.value=0;return
+   }
+   if(a==='resetScore'){$('#score0').value='';$('#score1').value='';return}
+   if(['finishScore','saveScore','histSave'].includes(a)){
+     const score=getScore();
+     if(a==='finishScore')return change(()=>R.finish(s,i,Date.now(),score),'本场已结束');
+     return change(()=>{(a==='histSave'?s.history.find(g=>g.serial===i):s.running[i]).score=score},'比分已更新',{keep:true})
+   }
+   if(a==='endAll'){
+     const games=live(s);
+     if(games.length===1)return scoreDialog(games[0],'finish');
+     return ask('结束全部比赛',`<div class="stack">${games.map(g=>matchrow(g)).join('')}<p>保留已填比分，未填的比赛可在赛程页补录。</p></div>`,'结束并排下一场',()=>change(()=>{
+       const now=Date.now();for(const g of games)R.finish(s,g.c,now)
+     },'已结束，下一场建议已更新'))
+   }
+   if(a==='restAll')return startRest();
+   if(a==='pauseAll'){
+     const n=+$('#allMinutes').value;
+     if(n<1||n>120||!Number.isInteger(n))throw Error('请输入 1～120 分钟的整数');
+     return change(()=>{s.clock=Date.now()+n*MIN},'集体休息已开始')
+   }
+   if(a==='unpause')return change(()=>{s.clock=null;R.tick(s)},'已结束短休，未满足休息时长的球员保留连打次数');
+   if(a==='big'){big=!big;render();scrollTo(0,0);return}
+   if(a==='undo')return undo();
+   if(a==='filter'||a==='scheduleTab'||a==='statsTab'){
+     if(a==='filter')selected=b;if(a==='statsTab')statsTab=b;if(a==='scheduleTab')scheduleTab=b;
+     render();return
+   }
+   if(a==='retryPlan')return generate(s.plan.length);
+   if(a==='generate')return generate(+$('#planN').value);
+   if(a==='lock')return change(()=>s.plan[i].locked=!s.plan[i].locked);
+   if(a==='editPlan')return swapDialog(c,i);
+   if(a==='dropPlan')return ask('清除预排赛程','<p>清除所有尚未开始的预排和锁定，恢复实时排场。比赛记录会保留。</p>','清除预排',()=>change(()=>s.plan=[]),true);
+   if(a==='clear'){
+     if(live(s).length)throw Error('请先结束比赛');
+     return ask('清空当前活动','<p>清除当前活动的全部对阵、比分和统计，保留球员与比赛设置。建议先导出备份。</p>','清空记录',()=>{
+       const t=R.create(s.title,s.cfg);t.demo=s.demo;
+       const remap={};
+       s.players.filter(p=>!p.hidden).forEach(p=>{remap[p.id]=R.add(t,p).id});
+       Object.entries(s.rules).forEach(([k,v])=>{let [x,y]=k.split('-');if(remap[x]&&remap[y])t.rules[key(remap[x],remap[y])]=v});
+       t.id=s.id;change(()=>s=t,'活动记录已清空');goPage('live')
+     },true)
+   }
+   if(a==='library')return library();
+   if(a==='delArchive')return ask('删除历史活动',`<p>确定删除“${esc(archive[i].title)}”？此操作无法撤销。</p>`,'永久删除',()=>{archive.splice(i,1);save();library()},true);
+   if(a==='openArchive'){
+     if(live(s).length)throw Error('请先结束当前比赛');
+     return activate(copy(archive[i]))
+   }
+   if(a==='backup')return backup();
+   if(a==='import')return importData();
+   if(a==='exportMenu')return exportDialog();
+   if(a==='csv')return exportTable(b);
+   if(a==='picture')return picture(b);
+   if(a==='saveImage')return downloadImage();
+   if(a==='shareImage')return shareImage()
+ }
+
+function download(blob,filename){
+   const a=document.createElement('a');
+   a.href=URL.createObjectURL(blob);a.download=filename.replace(/[\\/:*?"<>|]/g,'_');
+   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+ }
+ function backup(){
+   const data={format:'羽球轮转助手-1',saved:Date.now(),activity:s,preview:manual&&!extra?draft:null};
+   download(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),s.title+'-活动备份.json');
+   if(dlg.open)close();
+   toast('已生成活动备份，请保留下载的 JSON 文件')
+ }
+ function validateData(a){
+   const valid=(x,msg='备份内容不完整或格式不兼容')=>{if(!x)throw Error(msg)};
+   const int=(x,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
+   const one=(v,o)=>typeof v==='string'&&Object.hasOwn(o,v);
+   const str=(v,n)=>typeof v==='string'&&v.trim().length&&v.length<=n;
+   const obj=x=>x&&typeof x==='object'&&!Array.isArray(x);
+   valid(obj(a)&&a.version===1&&str(a.title,32)&&str(a.id,100)&&int(a.created)&&int(a.updated)&&int(a.started)&&int(a.round,1)&&int(a.serial,1)&&int(a.next,1)&&int(a.seed)&&typeof a.demo==='boolean');
+   valid(Array.isArray(a.players)&&a.players.length>=4&&a.players.length<=500&&a.players.filter(p=>!p.hidden).length<=20&&a.players.filter(p=>!p.hidden).length>=4);
+   valid(Array.isArray(a.history)&&a.history.length<=20000&&obj(a.running)&&obj(a.rules)&&Array.isArray(a.plan)&&a.plan.length<=30&&obj(a.cfg));
+   const cfg=a.cfg;
+   valid(Array.isArray(cfg.courts)&&cfg.courts.length>=1&&cfg.courts.length<=6&&one(cfg.pref,prefs)&&one(cfg.fair,fairNames)&&one(cfg.mode,modes)&&one(cfg.rest,rests)&&int(cfg.max,1,8)&&int(cfg.mins,1,120)&&int(cfg.balance,0,100)&&int(cfg.duration,1,180));
+   cfg.courts.forEach(c=>valid(one(c.mode,cmodes)&&one(c.s,singles)&&Array.isArray(c.d)&&c.d.length&&c.d.length<=6&&c.d.every(d=>d==='*'||one(d,doubles))));
+   valid(courtIds(a).length>0);
+   const known=new Set();
+   for(const p of a.players){
+     valid(obj(p)&&str(p.name,16)&&int(p.id,1)&&!known.has(p.id)&&p.id<a.next);
+     valid(one(p.sex,sexNames)&&one(p.play,playNames)&&int(p.skill,0,10)&&typeof p.insert==='boolean'&&['ready','away','gone'].includes(p.status)&&(!p.hidden||p.status==='gone'));
+     for(const k of ['joined','finished','idle','wait','rests','games','singles','ms','streak','peak','prev'])valid(int(p[k]));
+     valid(p.skips==null||int(p.skips));
+     valid(int(p.last,-1,5)&&Number.isFinite(p.credit)&&Number.isFinite(p.timeCredit));
+     if(p.hold)valid(p.hold.type==='clock'?int(p.hold.until):p.hold.type==='skip'&&int(p.hold.c,0,5)&&int(p.hold.after));
+     known.add(p.id)
+   }
+   for(const [k,r] of Object.entries(a.rules))valid(one(r,rNames)&&/^\d+-\d+$/.test(k)&&k.split('-').every(id=>known.has(+id)));
+   const game=(g,kind)=>{
+     valid(obj(g)&&int(g.c,0,5)&&Array.isArray(g.teams)&&g.teams.length===2&&g.teams.every(t=>Array.isArray(t)&&[1,2].includes(t.length))&&g.teams[0].length===g.teams[1].length);
+     valid(ids(g).every(id=>known.has(id))&&new Set(ids(g)).size===ids(g).length);
+     if(g.bench!=null)valid(Array.isArray(g.bench)&&g.bench.length<=20&&g.bench.every(x=>str(x,16)));
+     if(g.score!=null)valid(Array.isArray(g.score)&&g.score.length===2&&g.score.every(x=>int(x,0,999)));
+     if(kind!=='future')valid(int(g.serial,1)&&int(g.start)&&int(g.rnd,1));
+     if(kind==='past')valid(int(g.end,g.start))
+   };
+   a.history.forEach(g=>game(g,'past'));
+   for(const [c,g] of Object.entries(a.running)){
+     game(g,'live');valid(c===String(g.c)&&courtIds(a).includes(g.c))
+   }
+   valid(live(a).flatMap(ids).length===occupied(a).size);
+   if(a.wave)valid(obj(a.wave)&&Array.isArray(a.wave.ids)&&a.wave.ids.every(id=>known.has(id))&&Array.isArray(a.wave.cs)&&a.wave.cs.every(i=>int(i,0,5))&&int(a.wave.start));
+   if(a.wave?.bench!=null)valid(Array.isArray(a.wave.bench)&&a.wave.bench.length<=20&&a.wave.bench.every(x=>int(x,1)));
+   valid(!!a.wave===(a.cfg.mode==='sync'&&live(a).length>0));
+   valid(a.clock==null||int(a.clock));
+   for(const r of a.plan){
+     valid(obj(r)&&int(r.round,1)&&Array.isArray(r.games)&&r.games.length<=6);
+     r.games.forEach(g=>game(g,'future'))
+   }
+   return a
+ }
+ function importData(){
+   const el=document.createElement('input');el.type='file';el.accept='.json,application/json';
+   el.onchange=async()=>{
+     try{
+       const file=el.files[0];if(!file)return;
+       if(file.size>20*1024*1024)throw Error('文件过大，请选择本应用导出的活动备份');
+       const backup=JSON.parse(await file.text());
+       if(backup.format!=='羽球轮转助手-1')throw Error('请选择本应用导出的 JSON 活动备份');
+       const loaded=validateData(backup.activity);
+       if(live(s).length)throw Error('请先结束正在进行的比赛');
+       ask('导入备份',`<p>即将打开“${esc(loaded.title)}”，含 ${loaded.players.filter(p=>!p.hidden).length} 名球员和 ${loaded.history.length} 场比赛。作为独立活动导入，当前正式活动将存入历史。</p>`,'确认导入',()=>{
+         loaded.id=R.uid();loaded.demo=false;R.tick(loaded);activate(loaded);
+         if(Array.isArray(backup.preview)&&backup.preview.length&&!loaded.wave){
+           try{
+             validateData({...loaded,plan:[{round:loaded.round,games:backup.preview}]});
+             if(!R.validate(loaded,backup.preview)){draft=backup.preview;manual=true;changed=false;save();render()}
+           }catch{}
+         }
+         toast('已导入活动备份')
+       })
+     }catch(e){toast('无法导入。'+e.message)}
+   };
+   el.click()
+ }
+ const protect=v=>{
+   let text=String(v??'');
+   if(/^[\t\r\n ]*[=+\-@]/.test(text))text="'"+text;
+   return '"'+text.replace(/"/g,'""')+'"'
+ };
+ function exportTable(kind){
+   let data;
+   if(kind==='stats')data=statData().rows;
+   else{
+     data=[['状态','轮次','场地','项目','A 队','B 队','A 分','B 分','开场','用时','轮休球员']];
+     function push(g,rnd,phase,rest=g.bench?.join('、')||''){
+       data.push([phase,rnd,g.c+1,matchType(g),...g.teams.map(t=>team(t)),g.score?.[0]??'',g.score?.[1]??'',g.start?new Date(g.start).toLocaleString('zh-CN'):'',g.end?duration(g.end-g.start):'',rest])
+     }
+     s.history.forEach(g=>push(g,g.rnd,'已完成'));
+     live(s).forEach(g=>push(g,g.rnd,'比赛中'));
+     const rounds=s.plan.length?s.plan:[{round:s.round,games:draft}];
+     for(const r of rounds){
+       const off=people(s).filter(p=>!r.games.concat(live(s)).flatMap(ids).includes(p.id)).map(p=>p.name).join('、');
+       r.games.forEach(g=>push(g,r.round,r.locked?'预排已锁定':'待开场',off))
+     }
+   }
+   download(new Blob(['\uFEFF'+data.map(row=>row.map(protect).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'}),s.title+(kind==='stats'?'-球员统计':'-活动赛程')+'.csv');
+   close();toast('表格已生成')
+ }
+ function exportDialog(){
+   modal('导出与分享',listBtn('picture:live','image','现场对阵图','保存球场与候场名单，方便发到微信群')+
+     listBtn('picture:future','schedule','预排赛程图','包含预排比赛及轮休名单')+
+     listBtn('picture:stats','stats','活动统计图','个人场次、时长、搭档与胜负')+
+     listBtn('csv:games','export','完整赛程表 · CSV','含历史、场上、预排对阵与比分')+
+     listBtn('csv:stats','export','球员统计表 · CSV','可用电子表格打开')+
+     listBtn('backup','folder','活动备份 · JSON','可在另一台设备导入后继续'))
+ }
+let shareBlob=null,imageTitle='';
+ function picture(type,index=0){
+   const stats=type==='stats',future=type==='future';
+   const caption=stats?'个人统计':future?'预排赛程':'现场对阵';
+   const data=[];
+   if(stats){
+     data.push({line:'姓名',cols:['已打','单打','双打','上场时间','搭档','胜 / 负 / 平'],title:true});
+     for(const r of statData().rows.slice(1))data.push({line:r[0],cols:[r[1],r[3],r[2],r[4],r[8],r[11]]})
+   }else{
+     const batch=future&&s.plan.length?s.plan:[{round:s.round,games:live(s).concat(draft)}];
+     for(const r of batch){
+       const label=s.cfg.mode==='sync'?`第 ${r.round} 轮`:'各场独立';
+       data.push({line:label+(r.pause?'   ·   先集体休息':''),title:true});
+       for(const g of r.games.slice().sort((a,b)=>a.c-b.c))data.push({game:g});
+       const off=people(s).filter(p=>!r.games.flatMap(ids).includes(p.id)).map(p=>p.name);
+       let line='轮休   ';
+       for(const entry of off){
+         if((line+entry).length>28){data.push({line});line=''}
+         line+=(line&&!line.endsWith(' ')?'、':'')+entry
+       }
+       if(line)data.push({line:off.length?line:'本轮全员上场'})
+     }
+   }
+   const pages=[];
+   for(const row of data){
+     const size=row.game?130:78;
+     if(!pages.length||pages.at(-1).height+size>3200)pages.push({rows:[],height:0});
+     const p=pages.at(-1);p.height+=size;p.rows.push(row)
+   }
+   const cur=pages[index],canvas=document.createElement('canvas');
+   canvas.width=1100;canvas.height=cur.height+310;
+   const ctx=canvas.getContext('2d');
+   const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)};
+   const print=(v,x,y,size,color='#14382c',width=940,bold=false,align='left')=>{
+     ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle';
+     ctx.font=`${bold?700:500} ${size}px "Microsoft YaHei","PingFang SC",sans-serif`;
+     ctx.fillText(String(v),x,y,width)
+   };
+   rect(0,0,1100,canvas.height,'#f3f8f5');rect(0,0,1100,205,'#075b43');
+   ctx.strokeStyle='#ffffff30';ctx.lineWidth=3;
+   for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(1020,-28,128+i*44,0,Math.PI*2);ctx.stroke()}
+   rect(55,51,11,44,'#ff8a46');print(s.title,88,74,47,'white',915,true);
+   print(`${caption}　·　${date(Date.now())}　·　${people(s).length} 人`,55,148,27,'#cbf4df');
+   let y=224;
+   for(const r of cur.rows){
+     if(r.game){
+       const g=r.game;
+       rect(36,y,1028,118,'#fff');rect(36,y,8,118,'#0c9360');
+       print(`${g.c+1} 号场`,73,y+40,29,'#0c7050',155,true);
+       print(matchType(g),73,y+84,23,'#628078',160);
+       print(team(g.teams[0]),435,y+60,31,'#14382c',336,true,'center');
+       print(g.score?g.score.join(':'):'VS',655,y+60,27,'#e8662a',94,true,'center');
+       print(team(g.teams[1]),868,y+60,31,'#14382c',335,true,'center');
+       y+=130
+     }else{
+       rect(36,y,1028,74,r.title?'#d5f2e5':'#fff');
+       print(r.line,66,y+39,r.title?29:26,r.title?'#08613f':'#27483d',r.cols?167:950,!!r.title);
+       if(r.cols)r.cols.forEach((v,i)=>print(v,[285,400,515,669,817,960][i],y+39,25,'#14382c',[98,98,98,148,90,162][i],!!r.title,'center'));
+       y+=78
+     }
+   }
+   print('羽球轮转助手     /     '+(index+1)+' · '+pages.length,55,y+42,23,'#638073');
+   imageTitle=s.title+'-'+caption+(pages.length>1?'-'+(index+1):'')+'.png';shareBlob=null;
+   const buttonPrev=index>0?btn(`picture:${type}:${index-1}`,'上一张','','small'):'';
+   const buttonNext=index<pages.length-1?btn(`picture:${type}:${index+1}`,'下一张','','small'):'';
+   const dataUrl=canvas.toDataURL('image/png');
+   modal(caption,`<div class="stack"><small>可长按图片保存或点下方按钮下载。${pages.length>1?'共 '+pages.length+' 张，请逐张保存。':''}</small><img class="preview" alt="${caption}" src="${dataUrl}"></div>`,
+     buttonPrev+buttonNext+(navigator.share?btn('shareImage','系统分享','share','small'):'')+btn('saveImage','保存图片','export','primary small'));
+   canvas.toBlob(b=>{if($('.preview')?.src===dataUrl)shareBlob=b},'image/png')
+ }
+ function downloadImage(){
+   if(!shareBlob)throw Error('图片处理中，请稍后再试');
+   download(shareBlob,imageTitle)
+ }
+ async function shareImage(){
+   try{
+     if(!shareBlob)throw Error();
+     const file=new File([shareBlob],imageTitle,{type:'image/png'});
+     if(!navigator.canShare?.({files:[file]}))throw Error();
+     await navigator.share({title:imageTitle,files:[file]})
+   }catch(e){if(e.name!=='AbortError')toast('当前浏览器不支持直接分享，请保存图片后发送。')}
+ }
+
+function render(){
+   if(R.tick(s)){changed=true;save()}
+   if(changed||!eligible)refreshDraft();
+   if(page==='live'||page==='schedule')nextDraw();
+   document.body.classList.toggle('big',big);
+   head();
+   $('#main').innerHTML=({live:liveView,players:playersPage,schedule:schedulePage,stats:statsPage,settings:settingsPage})[page]();
+ }
+ function updateTimes(){
+   const now=Date.now();
+   $$('[data-since]').forEach(el=>el.textContent=duration(now-Number(el.dataset.since)));
+   $$('[data-left]').forEach(el=>el.textContent=duration(Number(el.dataset.left)-now));
+   if(!dlg.open&&R.tick(s,now)){
+     resetChoices();save();
+     if(page!=='settings')render()
+   }
+ }
+ document.addEventListener('click',e=>{
+   const trigger=e.target.closest('[data-act]');
+   if(!trigger||trigger.disabled)return;
+   if($('#formError'))$('#formError').textContent='';
+   try{act(...trigger.dataset.act.split(':'))}catch(err){toast(err.message)}
+ });
+ document.addEventListener('change',e=>{
+   const el=e.target;
+   try{
+     if(el.id==='manualType')toggleMatch();
+     if(el.id==='numCourts')updateCards(+el.value);
+     if(el.id==='pplay')$('#pinsert').disabled=el.value==='d';
+     if(el.id==='pref'){
+       $('#weightBox').classList.toggle('hide',el.value==='random');
+       $('#weight').value=el.value==='skill'?85:18;
+       $('#weight').dispatchEvent(new Event('input',{bubbles:true}))
+     }
+     if(el.dataset.cmode!==undefined)courtVisibility(+el.dataset.cmode);
+     if(el.dataset.preset!==undefined)$('#custom'+el.dataset.preset).open=el.value==='custom';
+     if(el.dataset.preset!==undefined&&el.value!=='custom'){
+       const i=el.dataset.preset;
+       for(const k of Object.keys(doubles))$('#dc'+i+k).checked=el.value==='*'||el.value.split(',').includes(k)
+     }
+     if(el.dataset.dcheck!==undefined)$('#preset'+el.dataset.dcheck).value='custom';
+     if(['newMode','newCourts','newCount'].includes(el.id))quickTip()
+   }catch(err){toast(err.message)}
+ });
+ document.addEventListener('input',e=>{
+   if(e.target.id==='weight'){
+     $('#socialW').textContent='多换搭档 '+(100-e.target.value)+'%';
+     $('#skillW').textContent='实力均衡 '+e.target.value+'%'
+   }
+   if(e.target.id==='raw')quickTip()
+ });
+ document.addEventListener('keydown',e=>{
+   if(e.key==='Escape'&&!dlg.open&&big){big=false;render()}
+ });
+ dlg.addEventListener('cancel',e=>{e.preventDefault();close()});
+ dlg.addEventListener('click',e=>{
+   if(e.target!==dlg)return;
+   const box=dlg.getBoundingClientRect();
+   if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)close()
+ });
+ window.addEventListener('storage',e=>{
+   if(e.key===STORE&&e.newValue){
+     unsafe=true;storageMsg='另一窗口更新了本地记录。请先备份当前数据，避免两处同时操作。';head()
+   }
+ });
+ function init(){
+   let data=null;
+   try{
+     const raw=localStorage.getItem(STORE);
+     if(raw){
+       data=JSON.parse(raw);s=validateData(data.current);
+       archive=Array.isArray(data.archive)?data.archive.filter(a=>{try{return !!validateData(a)}catch{return false}}):[]
+     }
+   }catch{
+     unsafe=true;storageMsg='无法读取本地存档，请从备份导入，或在正常浏览模式下使用。'
+   }
+   if(!s){s=makeDemo();if(!unsafe)save()}
+   if(R.tick(s))save();
+   if(data?.preview&&Array.isArray(data.preview)&&!s.wave){
+     try{
+       validateData({...s,plan:[{round:s.round,games:data.preview}]});
+       if(!R.validate(s,data.preview)){draft=data.preview;manual=true;changed=false;eligible=R.eligibility(s)}
+     }catch{}
+   }
+   render();
+   setInterval(updateTimes,1000);
+   document.addEventListener('visibilitychange',()=>{if(!document.hidden)updateTimes()})
+ }
+ init()
+
+})();
+</script>
+</body>
+</html>
