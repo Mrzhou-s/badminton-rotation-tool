@@ -2,7 +2,7 @@
 
 在手机上粘贴报名接龙，给 4～20 人安排 1～6 片场地。支持双打、单打和单双同时开场。房主负责排场，球友打开观赛链接就能看到轮到谁、在哪片场打。
 
-**[打开 1.2 在线版](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.2.html)**　·　[下载离线 HTML](https://github.com/Mrzhou-s/badminton-rotation-tool/releases/download/v1.2/BRT-v1.2.html)　·　[微信入口二维码](v1.2/outputs/BRT-v1.2-微信入口.png)　·　[使用说明](v1.2/outputs/使用说明.md)
+**[打开 1.2.1 在线版](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.2.1.html)**　·　[下载离线 HTML](https://github.com/Mrzhou-s/badminton-rotation-tool/releases/download/v1.2.1/BRT-v1.2.1.html)　·　[微信入口二维码](v1.2.1/outputs/BRT-v1.2.1-微信入口.png)　·　[使用说明](v1.2.1/outputs/使用说明.md)
 
 <table>
 <tr><td><img src="v1.2/outputs/首页.png" alt="粘贴名单和选择玩法"></td><td><img src="v1.2/outputs/现场.png" alt="房主控制比赛"></td><td><img src="v1.2/outputs/观赛.png" alt="球友查看实时对阵"></td></tr>
@@ -19,8 +19,11 @@
 
 ## 版本
 
+**1.2.1 更新**　点「球员」里的名字或铅笔可以移除一人，页底可清空名单。名单允许暂时为空，补齐 4 人后再排场。右上角「我的活动」支持删除单条历史、清空历史或单独删除当前活动。删除前请先备份。原 1.2 在线二维码和邀请仍可使用。[升级与备份说明](v1.2.1/outputs/使用说明.md) · [测试结果](v1.2.1/outputs/测试与限制.md)
+
 | 目录 | 主要内容 |
 | --- | --- |
+| [v1.2.1](v1.2.1/) | 整理名单时可移除到零人，清理历史和当前活动，支持空名单备份与恢复 |
 | [v1.2](v1.2/) | 跨网观赛、房间邀请、只读实时看板，沿用 1.1 备份格式 |
 | [v1.1](v1.1/) | 空白名单首页、常用和自存模板、中羽小数等级、闪动与运动员评级、简易版 |
 | [v1.0](v1.0/) | 原始离线版，多场轮转、休息、预排和统计 |
@@ -32,7 +35,7 @@
 使用 Node.js 运行以下命令。所有运行资源都会内嵌在一个 HTML 中。
 
 ```sh
-cd v1.2/work
+cd v1.2.1/work
 npm ci --prefix tools/pack --ignore-scripts
 node build.js
 node simulate.cjs
@@ -46,4 +49,4 @@ node stress.cjs
 
 本项目公开源码，欢迎提交改进。按 [PolyForm Noncommercial 1.0.0](LICENSE) 许可，可为非商业目的使用、修改、分发。商业使用需另行取得授权。分发时请附带许可文本或其网址，第三方组件遵循各自的许可。
 
-二维码由 qrcode-generator 生成，构建使用 Babel，相关 MIT 许可见 [组件声明](v1.2/work/notices.txt)。1.1 可选的 Windows 同网工具使用 QRCoder 1.6.0，详见 [组件许可](v1.1/work/lan/QRCoder-LICENSE.txt)。
+二维码由 qrcode-generator 生成，构建使用 Babel，相关 MIT 许可见 [组件声明](v1.2.1/work/notices.txt)。1.1 可选的 Windows 同网工具使用 QRCoder 1.6.0，详见 [组件许可](v1.1/work/lan/QRCoder-LICENSE.txt)。
