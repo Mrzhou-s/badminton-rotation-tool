@@ -2,7 +2,7 @@
 
 在手机上粘贴报名接龙，给 4～20 人安排 1～6 片场地。支持双打、单打和单双同时开场。房主负责排场，球友打开观赛链接就能看到轮到谁、在哪片场打。
 
-**[打开 1.2 在线版](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.2.html)**　·　[下载离线 HTML](https://raw.githubusercontent.com/Mrzhou-s/badminton-rotation-tool/main/v1.2/BRT-v1.2.html)　·　[使用说明](v1.2/outputs/使用说明.md)
+**[打开 1.2 在线版](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.2.html)**　·　[下载离线 HTML](https://github.com/Mrzhou-s/badminton-rotation-tool/releases/download/v1.2/BRT-v1.2.html)　·　[微信入口二维码](v1.2/outputs/BRT-v1.2-微信入口.png)　·　[使用说明](v1.2/outputs/使用说明.md)
 
 <table>
 <tr><td><img src="v1.2/outputs/首页.png" alt="粘贴名单和选择玩法"></td><td><img src="v1.2/outputs/现场.png" alt="房主控制比赛"></td><td><img src="v1.2/outputs/观赛.png" alt="球友查看实时对阵"></td></tr>
