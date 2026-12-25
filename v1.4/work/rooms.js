@@ -18,14 +18,14 @@ const Rooms = (() => {
     return `<div class="permissionPanel">
       <div class="spread wrap"><b>${CoPlay.labels[level]}</b>${fast}</div>
       <p>${edit?CoPlay.descriptions[level]:'开放后，持链接的所有球友可直接改设置、调对阵、开场和记分。'}</p>
-      <div class="permissionOptions"><button type="button" data-act="roomSignupMode:open">球友自行报名</button><button type="button" data-act="roomSignupMode:host">房主统一名单</button>${['score','play','manage'].map(id=>
+      <div class="permissionOptions">${['score','play','manage'].map(id=>
         `<button type="button" data-act="roomGrant:${id}" aria-pressed="${level===id}">${CoPlay.labels[id]}</button>`).join('')}</div>
       <small>仅分享给信任的球友。房主刷新后恢复只读。</small>
       <small id="hostActivity" role="status"></small>
     </div>`;
   }
   function grant(level){
-    if(!host||!CoPlay.roles.includes(level)||!$('#hostSignal'))return;
+    if(!host||host.mode==='open'||!CoPlay.roles.includes(level)||!$('#hostSignal'))return;
     if(level!==host.permission){
       host.permission=level;host.grant=R.uid();schedule();
     }
@@ -34,15 +34,19 @@ const Rooms = (() => {
     setHostStatus(host,host.status);
   }
   const hosting = () => !!host;
-  const watching = () => !!guest;
+  const peer = () => !!guest?.friend;
+  const friends = () => host?.mode==='open'||peer();
+  const watching = () => !!guest&&!peer();
   const groupCode = code => code.match(/.{1,4}/g).join(' ');
   const invite = code => site + '#room=' + code;
 
   function hostButton() {
+    if(guest?.status==='ended')return '';
     return `<button type="button" class="roomLaunch" data-act="roomHost">${ic('share')}<span id="roomLaunchLabel">${hostLabel()}</span></button>`;
   }
 
   function hostLabel() {
+    if (peer()) return '邀请球友';
     if (!host) return '共享房间';
     return host.status === 'online' ? (host.permission==='view'?'邀请球友':'协作已开') : host.status === 'offline' ? '房间重连中' : '正在连接';
   }
@@ -55,7 +59,8 @@ const Rooms = (() => {
     const node = $('#hostSignal');
     if (node) {
       node.className = 'signal ' + status;
-      node.textContent = {online:'房间已连接',connecting:'正在连接',offline:'网络中断，正在重连'}[status];
+      node.innerHTML = status === 'offline' ? '网络中断，正在重连' + link('roomRefresh','重试连接','repeat')
+        : status === 'online' ? '房间已连接' : '正在连接';
     }
   }
 
@@ -68,12 +73,20 @@ const Rooms = (() => {
   }
 
   function hostDialog() {
-    if (host) return showInvite();
+    if (host||peer()) return showInvite();
     if (!RoomWire.available()) return onlineHelp();
-    modal('共享房间', `<div class="stack roomIntro">
-      <div class="inviteDemo">${ic('players')}<div><b>一起看赛程，分工记比分</b><p>球友点链接或扫码进房，各自使用手机流量即可。</p></div></div>
-      <label>报名方式<select id="signupMode"><option value="host">举办方统一导入名单</option><option value="open">球友自行报名</option></select></label><p>默认只读。球友可以查看本次活动名称、昵称、轮休、全部对阵和比分。开房后，你可一键开放协作或只允许记分。</p>
-      <small>信息通过第三方中继加密传送。请将本页留在前台，锁屏或关闭可能暂停同步。房间最长开放 12 小时。</small>
+    if (page==='home'&&hasRunning()) goPage('live');
+    const fresh=page==='home', open=fresh?!home.raw.trim():!R.roster(s).length;
+    const mode=(value,title,detail,checked)=>`<label class="roomMode">
+      <input type="radio" name="signupMode" value="${value}" ${checked?'checked':''}>
+      <span><b>${title}</b><small>${detail}</small></span></label>`;
+    modal('创建共享房间', `<div class="stack roomIntro">
+      <div class="roomModes" role="radiogroup" aria-label="房间模式">
+        ${mode('host','主办方管理','房主统一添加球员。其他人默认只读，由房主开放记分或比赛管理权限。',!open)}
+        ${mode('open','球友共管','球友点链接就能报名。所有人可管理本场名单、查看评级、排赛、开场、轮休和记分。',open)}
+      </div>
+      <p>${fresh?(home.raw.trim()?'带入首页已填名单和玩法。':'可以先建空房，满 4 人后排场。')+(hasActivity()?'原活动会保存在历史中。':''):'共享当前活动「'+esc(s.title)+'」。'}请只邀请信任的球友。</p>
+      <small>房间有效期 12 小时，各自用流量即可。信息通过第三方中继加密传送。请保持房主页面在线，切换模式需重新开房。</small>
     </div>`, footer('roomCreate','创建房间','share'));
   }
 
@@ -85,26 +98,27 @@ const Rooms = (() => {
   }
 
   function showInvite() {
-    const code = host.owner.code;
+    const code = host ? host.owner.code : guest.code;
     const url = invite(code);
     modal('邀请球友', `<div class="roomShare">
-      <span id="hostSignal" role="status"></span>
-      ${permissionPanel()}
+      ${host?'<span id="hostSignal" role="status"></span>':''}
+      ${friends()?Friends.invitePanel():permissionPanel()}
       <div class="roomQR">${makeQR(url)}</div>
       <b class="roomCode">${groupCode(code)}</b>
       <small>微信扫一扫，或在首页「加入房间」里粘贴房间码</small>
-      <input aria-label="观赛链接" id="inviteURL" readonly value="${url}">
+      <input aria-label="邀请链接" id="inviteURL" readonly value="${url}">
       <div class="actions">${btn('roomCopy','复制邀请链接','share','primary')}${btn('roomCode','复制房间码','paste')}</div>
-      <small>请保持此页面打开。${host.saved ? '' : '当前窗口无法保存房主身份，刷新需重新开房。'}房间于 ${date(host.until)} 到期。</small>
-      ${link('roomStop','结束共享','end','roomEnd')}
+      ${host?`<small>请保持此页面打开。${host.saved ? '' : '当前窗口无法保存房主身份，刷新需重新开房。'}房间于 ${date(host.until)} 到期。</small>
+      ${link('roomStop','结束共享','end','roomEnd')}`:'<small>房主保持在线时，大家可以同步操作。</small>'}
     </div>`);
-    setHostStatus(host,host.status);
+    if(host)setHostStatus(host,host.status);
   }
 
   async function copyInvite(onlyCode) {
-    if (!host) return;
+    const code=host?.owner.code||guest?.code;
     const input = $('#inviteURL');
-    input.value = onlyCode ? host.owner.code : invite(host.owner.code);
+    if (!input||!code) return;
+    input.value = onlyCode ? code : invite(code);
     input.focus();
     input.select();
     input.setSelectionRange(0,input.value.length);
@@ -123,8 +137,8 @@ const Rooms = (() => {
 
   function remember(room) {
     try {
-      const {owner,activity,until} = room;
-      sessionStorage.setItem(sessionKey, JSON.stringify({owner,activity,until}));
+      const {owner,activity,until,mode} = room;
+      sessionStorage.setItem(sessionKey, JSON.stringify({owner,activity,until,mode}));
       room.saved = true;
     } catch (_) { room.saved = false; }
   }
@@ -142,26 +156,47 @@ const Rooms = (() => {
     const label = $('#roomLaunchLabel');
     if (label) label.textContent = hostLabel();
     if ($('#hostSignal')) close();
+    if(old.mode==='open'&&['live','players'].includes(page))render();
     if (old.pipe) await old.pipe.close(true);
   }
 
-  async function start(saved) {
-    if (creating || host || !hasActivity()) return;
+  function start(saved) {
+    if (creating || host || guest) return;
+    const mode = (saved?saved.mode:$('[name="signupMode"]:checked')?.value)==='open'?'open':'host';
+    let fresh;
+    if(!saved&&page==='home'){
+      try{
+        const {values,cfg}=homeData();
+        fresh=setupActivity(values,cfg,home.custom?.title||newName(),{insert:home.custom?.insert});
+      }catch(e){return toast(e.message)}
+    }
+    const open=()=>connectHost(mode,saved,fresh);
+    return fresh?confirmGenders(fresh,open,'创建房间'):open();
+  }
+
+  async function connectHost(mode,saved,fresh) {
+    if (creating || host || guest) return;
+    const trigger=dlg.querySelector('[data-act="roomCreate"],[data-act="genderContinue"]');
     creating = true;
-    const activity = s.id;
-    const trigger = $('[data-act="roomCreate"]');
+    const previous=s.id;
     if (trigger) trigger.disabled = true;
     try {
       const owner = saved ? saved.owner : await RoomWire.create();
-      if (activity !== s.id || (!saved && (!dlg.open || trigger !== $('[data-act="roomCreate"]')))) return;
+      if (previous !== s.id || (!saved && (!dlg.open || !dlg.contains(trigger)))) return;
+      if(fresh)activate(fresh);
+      else if(page==='home'&&mode==='open')goPage('live');
       const until = saved ? saved.until : Date.now() + lifetime;
-      const current = {activity,owner,until,status:'connecting',permission:'view',grant:R.uid(),signupMode:'host'};
+      const current = {activity:s.id,mode,owner,until,status:'connecting',permission:'view',grant:R.uid()};
       host = current;
+      if(mode==='open'){
+        Friends.enter(owner.code);
+        if(page==='live'||page==='players')render();
+      }
       const pipe = await RoomWire.connect({
         code:owner.code, owner,
         onCommand:(action,payload)=>{
           if(host!==current||!current.pipe)throw Error('房间已关闭');
-          return CoPlay.execute(current,action,payload);
+          return mode==='open'?Friends.execute(current,action,payload):CoPlay.execute(current,action,payload);
         },
         onStatus:status => setHostStatus(current,status)
       });
@@ -173,7 +208,7 @@ const Rooms = (() => {
         toast('共享房间已到期，可重新开房');
       }, Math.max(1,until-Date.now()));
       setHostStatus(current,current.status);
-      if (!saved && trigger === $('[data-act="roomCreate"]')) showInvite();
+      if (!saved && (fresh&&!dlg.open||dlg.contains(trigger))) showInvite();
       schedule();
     } catch (_) {
       await stop();
@@ -238,7 +273,7 @@ const Rooms = (() => {
         refreshDraft();
         nextDraw();
       }
-      if (!host.pipe.publish(snapshotForGuests())) setHostStatus(host,'offline');
+      if (!host.pipe.publish(host.mode==='open'?Friends.snapshot(host):snapshotForGuests())) setHostStatus(host,'offline');
     }).catch(() => { if (host) setHostStatus(host,'offline'); });
   }
 
@@ -246,10 +281,10 @@ const Rooms = (() => {
     if (host) return showInvite();
     if (!RoomWire.available()) return onlineHelp();
     modal('加入房间', `<div class="stack">
-      <label>观赛链接或房间码
+      <label>邀请链接或房间码
         <input id="roomInput" type="text" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="512" placeholder="粘贴邀请，或输入 20 位房间码">
       </label>
-      <small>进房即可查看对阵。房主开放权限后，可协助记分、管理比赛或修改设置。</small>
+      <small>球友共管可直接报名和排场。主办方管理由房主统一录入名单、开放权限。</small>
     </div>`, footer('roomEnter','加入房间','players'));
     $('#roomInput').onkeydown = e => { if (e.key === 'Enter') enter(); };
   }
@@ -289,6 +324,7 @@ const Rooms = (() => {
   }
 
   function guestStatus() {
+    if(peer())return Friends.status();
     const {status,data} = guest;
     const text = {
       online:'同步中', connecting:'正在连接房主…', ended:'本次共享已结束',
@@ -298,7 +334,7 @@ const Rooms = (() => {
     const details = {
       connecting:'正在获取本场对阵和比分。',
       ended:'请联系房主获取新的邀请链接。',
-      offline:data ? '下方保留最近一次收到的对阵，计时已暂停。' : '请核对房间码，并确认房主已打开页面。连接将自动重试。',
+      offline:data ? '下方保留最近一次收到的对阵，计时已暂停。' : '请核对房间码并确认房主在线。将自动重连，也可点右上角刷新重试。',
       invalid:'请重新复制完整邀请链接，或退出后粘贴房间码。',
       unavailable:'请将完整邀请链接复制到支持 HTTPS 和网页加密的浏览器。'
     };
@@ -347,7 +383,6 @@ const Rooms = (() => {
   function guestHeading(data) {
     const role=data.permission||'view';
     const tools=[];
-    if(data.signupMode==='open')tools.push(btn('roomSignup','我要报名','players','small primary'));
     if(access('settings'))tools.push(btn('roomSettings','活动设置','settings','small'));
     if(access('generate')&&data.round)tools.push(btn('roomPlan','预排赛程','schedule','small'));
     return `<div class="roomTools"><span class="roomBadge ${role==='view'?'quiet':''}">${ic(role==='view'?'lock':'players')}${CoPlay.labels[role]}</span>
@@ -538,8 +573,6 @@ const Rooms = (() => {
     if(!guest.data||guest.status!=='online'||guest.busy)throw Error('请等待同步完成');
     const data=guest.data,form=guest.form,id=+b;
     switch(action){
-      case 'roomSignup': return modal('报名参赛',`<div class="stack"><label>昵称<input id="signupName" maxlength=24></label><label>性别<select id="signupSex"><option value="U">未设置</option><option value="M">男</option><option value="F">女</option></select></label></div>`,footer('roomSignupSave','提交报名','players'));
-      case 'roomSignupSave': return submit('signup',{name:$('#signupName').value,sex:$('#signupSex').value},'报名已同步');
       case 'roomOlder':return older();
       case 'roomScore':case 'roomPast':return openScore(lookupResult(id,action==='roomPast'),action==='roomPast');
       case 'roomFinish':{
@@ -586,7 +619,8 @@ const Rooms = (() => {
       room.pipe = await RoomWire.connect({
         code:room.code,
         onState:data => {
-          if (!safeSnapshot(data)) {
+          if(data.friends===true)return Friends.receive(room,data);
+          if (peer()||!safeSnapshot(data)) {
             room.status = 'invalid';
             guestStatus();
             return;
@@ -613,6 +647,12 @@ const Rooms = (() => {
         },
         onEnd:() => {
           room.status = 'ended';
+          // The final snapshot remains available for read-only browsing.
+          if(room.friend){
+            if(dlg.open)close();
+            render();
+            return;
+          }
           room.data = null;
           guestStatus();
         }
@@ -624,9 +664,14 @@ const Rooms = (() => {
   }
 
   function act(action,b,d) {
-    if(guest&&!['roomRefresh','roomLeave','roomView'].includes(action))return guestAction(action,b,d);
+    if(friends()){
+      if(action==='roomSignup')return editPlayer(0,true);
+      if(action==='roomSignupSave')return savePlayer(0,true);
+      if(action==='roomIdentify')return Friends.choose(+b);
+    }
+    if(peer()&&!['roomHost','roomCopy','roomCode','roomRefresh','roomLeave'].includes(action))return;
+    if(watching()&&!['roomRefresh','roomLeave','roomView'].includes(action))return guestAction(action,b,d);
     if(!guest&&action==='roomGrant')return grant(b);
-    if(!guest&&action==='roomSignupMode'){host.signupMode=b==='open'?'open':'host';host.grant=R.uid();schedule();showInvite();return;}
     if(guest&&action==='roomView'&&guest.data&&guest.status==='online'){
       guest.view=b==='all'?'all':'current';
       return showBoard(guest.data);
@@ -638,10 +683,17 @@ const Rooms = (() => {
       case 'roomCode': return copyInvite(true);
       case 'roomJoin': return joinDialog();
       case 'roomEnter': return enter();
-      case 'roomRefresh':
-        if (!guest?.pipe) return location.reload();
-        guest.pipe.refresh();
-        return toast('已请求最新对阵');
+      case 'roomRefresh': {
+        const room = host || guest;
+        if (navigator.onLine === false) {
+          if (host) return $('#hostSignal').firstChild.textContent = '请先连接网络';
+          return toast('请先连接网络，再重试');
+        }
+        if (!room?.pipe) return location.reload();
+        room.pipe.refresh(true);
+        if (guest) toast(room.status==='online'?'已请求最新对阵':'正在重新连接');
+        return;
+      }
       case 'roomLeave':
         guest?.pipe?.close();
         return location.replace(location.href.split('#')[0]);
@@ -664,5 +716,5 @@ const Rooms = (() => {
       guest?.pipe?.refresh();
     }
   });
-  return {site,act,activeSettings,hostButton,hosting,watching,fromLink,schedule,resume,stop};
+  return {site,act,activeSettings,hostButton,hosting,watching,peer,friends,fromLink,schedule,resume,stop};
 })();

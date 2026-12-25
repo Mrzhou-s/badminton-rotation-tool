@@ -33,7 +33,7 @@ let css=`
 #boot .qname input{font-size:16px;line-height:22px;border:0;border-radius:10px;background:white;color:#1b4232;padding:17px 5px 3px;text-align:center;font-weight:650;min-height:48px;width:100%}
 #boot .qname input::placeholder{font-size:13px;font-weight:500;color:#667c72}
 #boot .qname span{position:absolute;top:3px;left:0;right:0;font-size:10px;font-weight:550;color:#5b776b;text-align:center;pointer-events:none}
-#boot .pickRound label{min-width:0;flex:1;font-size:14px;line-height:1.4;padding:10px 0}
+#boot .pickRound label{min-width:0;flex:1;font-size:14px;line-height:1.3;padding:10px 0}
 #boot .allRows{border:0;font-size:13px}
 #boot .allRows summary{background:#f6f9f7;padding:11px 13px}
 #boot .allRows table{width:100%;font-size:14px}
@@ -118,7 +118,7 @@ const markup=`<section id="boot">
  <div id="bootTips">
   <div class="statusInfo">
    <h2 id="failure">今天谁来打球？</h2>
-   <p>选玩法后填入昵称。多人观赛请点 <a href="@@SITE@@">在线完整版</a>。</p>
+   <p>选玩法后填入昵称。多人协作请点 <a href="@@SITE@@">在线完整版</a>。</p>
   </div>
   ${forms.map((t,i)=>`<input class="liteRadio" type="radio" name="quick-mode" id="tab-${t.id}" aria-label="${t.label}" ${i===0?'checked':''}>`).join('')}
   <div class="chooseLite">${forms.map(t=>`<label for="tab-${t.id}">${t.label}</label>`).join('')}</div>
@@ -127,7 +127,7 @@ const markup=`<section id="boot">
   <details class="wxGuide" id="wxGuide"><summary>如何在微信里打开完整版？</summary><div>
    <p>这个窗口未启动自动排场。完整版支持自定义规则、评级、计时和存档。</p>
    <p>可将文件保存到手机，用支持网页脚本的浏览器打开。微信右上角「…」如有「在浏览器打开」，也可直接试用。</p>
-   <p>请在微信聊天中点房主发来的观赛网址，或访问 <a href="@@SITE@@">在线完整版</a> 后选「加入房间」。</p>
+   <p>请在微信聊天中点房主发来的邀请链接，或访问 <a href="@@SITE@@">在线完整版</a> 后选「加入房间」。</p>
    <p id="supportCode">1.4 · 这个窗口未执行脚本或页面未完整加载</p>
   </div></details>
  </div>

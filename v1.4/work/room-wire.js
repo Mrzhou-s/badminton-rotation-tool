@@ -96,7 +96,7 @@ const RoomWire = (() => {
 
     const isOwner = !!owner;
     const now = () => performance.now();
-    const bootstrap = now();
+    let bootstrap = now();
     const epoch = encode(entropy(12));
     let stopped = false, ending = false, status = '', snapshot;
     let currentEpoch = '', seq = 0, lastGood = -Infinity, lastQuery = -Infinity;
@@ -376,8 +376,13 @@ const RoomWire = (() => {
       socket.onclose = socket.onerror = () => { if (peer.socket === socket) retry(peer); };
     }
 
-    function refresh() {
+    function refresh(restart = false) {
       if (stopped || ending) return;
+      // A manual retry can replace stalled sockets without replacing the room.
+      if (restart === true && status !== 'online') {
+        peers.forEach(disconnect);
+        lastReconnect = bootstrap = now();
+      }
       peers.forEach(dial);
       checkStatus();
       if (isOwner) scheduleState();
@@ -428,7 +433,7 @@ const RoomWire = (() => {
       clearTimeout(sendTimer);
       closePromise = sendOwner('end', null, Array.from(answers))
         .catch(() => false)
-        .finally(stop);
+        .then(sent => {stop();return sent;});
       return closePromise;
     }
 

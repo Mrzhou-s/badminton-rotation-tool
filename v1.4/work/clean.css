@@ -66,7 +66,7 @@ body{min-height:100vh}
 .genRow button{min-height:37px;min-width:56px;border-radius:10px;background:#f1f5f3;font-size:15px}
 .genRow button[aria-pressed="true"]{background:var(--green);color:white}
 .guide pre{font-family:inherit;font-size:14px;color:#2f5b45;line-height:1.85;background:#f1f7f4;padding:10px;border-radius:9px}
-.textwrap{overflow-wrap:anywhere}
+
 dialog{max-height:90vh;max-height:calc(100dvh - 42px)}
 dialog:not([open]){display:none}
 dialog.fallback[open]{position:fixed;z-index:22;left:50%;top:50%;transform:translate(-50%,-50%);margin:0;width:94vw;max-width:530px;background:white}
@@ -225,12 +225,11 @@ details[open]>summary:after{transform:rotate(225deg)}details:not([open])>summary
 .flashGuide+.flashGuide{border-top:1px solid #e0ebe4}
 .flashGuide small{display:block;font-size:12px;margin-top:2px;line-height:1.55}
 .flashGuide strong{font-size:13px;line-height:1.5}
-.flashGuide>b{text-align:center;background:#dcf2e8;color:#0b7051;flex:none;width:49px;padding:5px 1px;line-height:1.4;border-radius:7px;font-size:13px}
+.flashGuide>b{text-align:center;background:#dcf2e8;color:#0b7051;flex:none;width:49px;padding:5px 1px;line-height:1.3;border-radius:7px;font-size:13px}
 .flashGuide:nth-child(n+9)>b{color:#925020;background:#ffe7d1}
 .flashGuide:nth-child(n+15)>b{color:#963740;background:#ffe2e8}
 #pflash{padding-left:7px;padding-right:7px;font-size:14px}
 @media (max-width:360px){.ratingFields>.two{grid-template-columns:minmax(0,1fr)}}
-
 
 @media(max-width:740px) {
   .dashboard .ruleline.below{display:none}

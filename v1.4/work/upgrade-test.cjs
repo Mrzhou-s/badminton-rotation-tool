@@ -4,36 +4,50 @@
 const {chromium}=require('playwright-core'),assert=require('node:assert/strict');
 const path=require('node:path');
 const site='https://mrzhou-s.github.io/badminton-rotation-tool/';
-const legacy=site+'BRT-v1.2.html',current=site+'BRT-v1.4.html';
+const current=site+'BRT-v1.4.html';
 const staged=process.argv[2];
-async function run(){
+async function run(version){
+  const legacy=site+'BRT-v'+version+'.html';
   const b=await chromium.launch({channel:'msedge',headless:true});
   try{
     const ctx=await b.newContext({viewport:{width:375,height:812},isMobile:true,locale:'zh-CN'});
+    await ctx.routeWebSocket(/^wss:/,socket=>socket.onMessage(()=>{}));
     const p=await ctx.newPage(),errors=[];
     p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(10000);p.setDefaultNavigationTimeout(45000);
     let old=true;
     await p.route('**/*',async r=>{
       const u=r.request().url();
       if(!u.startsWith(site))return r.abort();
-      if(old&&u===legacy)return r.fulfill({path:'../../v1.2/BRT-v1.2.html',contentType:'text/html; charset=utf-8'});
+      if(old&&u===legacy)return r.fulfill({path:'../../v'+version+'/BRT-v'+version+'.html',contentType:'text/html; charset=utf-8'});
       if(!staged)return r.continue();
       const pathname=new URL(u).pathname;
       const file=pathname.endsWith('/')?'index.html':path.basename(pathname);
-      if(!['index.html','BRT-v1.2.html','BRT-v1.2.1.html','BRT-v1.4.html'].includes(file))return r.abort();
+      if(!['index.html','BRT-v1.2.html','BRT-v1.2.1.html','BRT-v1.3.html','BRT-v1.4.html'].includes(file))return r.abort();
       return r.fulfill({path:path.join(staged,file),contentType:'text/html; charset=utf-8'})
     });
     const tap=a=>p.locator('[data-act="'+a+'"]:visible').first().click();
     const saved=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('yuqiu.rotate.v1.2')));
-    await p.goto(legacy);assert.equal(await p.innerText('.version'),'1.2');
+    await p.goto(legacy);assert.equal(await p.innerText('.version'),version);
     await tap('numbered');await tap('fromHome');await tap('liveMore');await tap('saveTpl');await p.check('#withRoster');await tap('commitTpl');
     await tap('home');await tap('choose:four');await tap('numbered');await tap('fromHome');
     await tap('startAll');await tap('score:0');await p.fill('#score0','16');await p.fill('#score1','14');await tap('saveScore:0');
     const prev=await saved();assert.equal(prev.archive.length,1);assert.equal(prev.templates.length,1);
+    let link;
+    if(version==='1.3'){
+      await tap('roomHost');await tap('roomCreate');await tap('roomGrant:manage');
+      link=(await p.inputValue('#inviteURL')).split('#')[1];
+      await tap('close');
+    }
     old=false;
     await p.goto(legacy,{waitUntil:'commit'});await p.waitForURL(current);
     await p.locator('.timer.running').waitFor();
     assert.equal(await p.title(),'羽毛球多人转排场工具 · 1.4');
+    if(link){
+      await p.locator('#roomLaunchLabel',{hasText:'邀请球友'}).waitFor();
+      await tap('roomHost');await p.locator('.permissionPanel',{hasText:'只读观赛'}).waitFor();
+      assert.ok((await p.inputValue('#inviteURL')).endsWith('#'+link));
+      await tap('roomStop');await tap('confirmed');
+    }
     const next=await saved();
     assert.equal(next.current.id,prev.current.id);
     assert.deepEqual(next.current.running,prev.current.running);
@@ -50,7 +64,7 @@ async function run(){
     await p.waitForURL(current+'?old=121#room=bad');
     await p.locator('#guestStatus').waitFor();
     assert.deepEqual(await saved(),final);assert.deepEqual(errors,[]);
-    console.log('PASS',staged?'staging':'public','原1.2计时、比分、历史、模板、旧二维码、空名单、清空历史和邀请片段')
+    console.log('PASS',staged?'staging':'public',version+' 计时、比分、历史、模板、旧二维码、空名单、清空历史和邀请片段')
   }finally{await b.close()}
 }
-run().catch(e=>{console.error(e);process.exitCode=1});
+run('1.2').then(()=>run('1.3')).catch(e=>{console.error(e);process.exitCode=1});

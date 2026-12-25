@@ -69,8 +69,9 @@ async function firstSuite(){
  await click('statsTab:opps');assert.ok(await p.locator('.played').count()>0);
  await click('exportMenu');let csv=(await downloaded('csv:games','games.csv')).toString();assert.match(csv,/21.*16/);
  await click('exportMenu');csv=(await downloaded('csv:stats','stats.csv')).toString();assert.match(csv,/阿林/);
- await click('exportMenu');await click('picture:stats');await p.locator('.preview').waitFor();await p.waitForTimeout(200);
+ await click('exportMenu');await click('picture:stats');const preview=await p.locator('img.preview').getAttribute('src');
  const img=await downloaded('saveImage','stats.png');assert.ok(img.length>2000);
+ assert.equal(img.toString('base64'),preview.split(',')[1],'保存图片应与当前预览一致');
  await click('close');await click('library');const data=await downloaded('backup','test.json');assert.equal(JSON.parse(data).activity.history.length,3);
  log('撤销 · 历史补分 · 双矩阵 · CSV/PNG/JSON 下载');
  await click('nav:live');await create(6);await click('library');
@@ -121,7 +122,21 @@ async function secondSuite(){
  log('切换节奏、实力、时长、三种休息 · 集体短休 · 大字显示');
  await create(20,6,'a');assert.equal(await p.locator('.card').count(),6);await click('startAll');assert.equal(Object.keys((await state()).running).length,6);
  await p.reload();assert.equal((await state()).players.length,20);await snap('max');await stepEnd();await click('nav:schedule');await pick('planN',10);await click('generate');assert.equal((await state()).plan.length,10);
- await click('exportMenu');await click('picture:future');await p.locator('.preview').waitFor();await click('close');
+ await click('exportMenu');await click('picture:future');
+ const total=Number((await txt('.dialogbody small')).match(/共 (\d+) 张/)[1]);
+ assert.ok(total>1);
+ const imageName=()=>p.locator('img.preview').getAttribute('data-file');
+ for(let i=0;i<total;i++){
+   if(i)await click('picture:future:'+i);
+   assert.ok((await imageName()).endsWith('-'+(i+1)+'.png'));
+   const preview=await p.locator('img.preview').getAttribute('src');
+   const saved=await downloaded('saveImage','round-'+(i+1)+'.png');
+   assert.equal(saved.toString('base64'),preview.split(',')[1],'下载所选赛程页');
+ }
+ for(let i=total-2;i>=0;i--){
+   await click('picture:future:'+i);assert.ok((await imageName()).endsWith('-'+(i+1)+'.png'));
+ }
+ await click('close');
  await click('nav:settings');await click('clear');await click('confirmed');assert.equal((await state()).history.length,0);
  log('20人6片自动分配 · 刷新 · 10轮预排 · 赛程图 · 清空确认');
  await ctx.close()

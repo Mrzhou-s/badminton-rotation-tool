@@ -15,6 +15,7 @@ function completedNotice() {
 }
 
 function reversibleFinish() {
+  if(Rooms.peer())return Friends.state().restore;
   const last=s.history[s.history.length-1], prev=undoLog[undoLog.length-1]?.state;
   if(!last || !prev || prev.id!==s.id || prev.history.length+1!==s.history.length) return 0;
   return prev.running[last.c]?.serial===last.serial || last.unclocked&&prev.serial===last.serial ? last.serial : 0;
@@ -33,12 +34,12 @@ function agendaAction(a,b,d) {
   }
   if(a==='undoFinish'){
     if(!reversibleFinish() || reversibleFinish()!==+b)throw Error('已有后续操作，请核对最新赛程');
-    return undo();
+    return perform('undo');
   }
   if(a==='finishNow'){
     const g=s.running[+b];
     if(!g||g.serial!==+d)throw Error('本场状态已更新，请核对对阵');
-    return change(()=>R.finish(s,g.c,Date.now()),'本场已完赛，比分可在全部对阵中补录');
+    return perform('finish',{...scoreTarget(g),score:g.score||null});
   }
   if(a==='completeDraft'){
     const games=copy(b==='all'?draft:draft.filter(g=>g.c===+b));
@@ -46,10 +47,7 @@ function agendaAction(a,b,d) {
     ask('补记已打完的比赛',`<div class="stack">${games.map(g=>matchrow(g)).join('')}
       <p>确认以上对阵都已打完？将记录场次和轮休。没有开场计时，这次不计时长，可在全部对阵里补录比分。</p>
       ${games.some(g=>g.insert)?info('包含临时单打，仅本轮生效。','att'):''}
-      ${extra?info('本轮临时放宽连打限制。','att'):''}</div>`,'确认完赛',()=>change(()=>{
-      const now=Date.now(),err=R.begin(s,games,now,extra);if(err)throw Error(err);
-      for(const g of games){s.running[g.c].unclocked=true;R.finish(s,g.c,now)}
-    },'已补记完赛'));
+      ${extra?info('本轮临时放宽连打限制。','att'):''}</div>`,'确认完赛',()=>perform('complete',{c:b==='all'?null:+b}));
   }
 }
 
@@ -128,8 +126,7 @@ function localCurrent(sync,active,partial,plan,all){
   if(sync&&enabled)actions+=btn('startAll',draft.length>1?'全部开始':'开始比赛','play','small primary');
   const finished=partial.map(g=>[g.c,localDone(g,true)]);
   const rows=running.concat(waiting,finished).sort((a,b)=>a[0]-b[0]).map(row=>row[1]).join('');
-  const used=new Set([...active,...partial,...wait].flatMap(ids));
-  const bench=people(s).filter(p=>!used.has(p.id)).map(p=>p.name);
+  const bench=benchNames([...active,...partial,...wait]);
   let footer=fixtureBench(bench,sync?'本轮场边':'场边');
   if(sync&&enabled)footer+=`<div class="fixtureNote">${link('completeDraft:all',draft.length>1?'忘了开场？补记本轮完赛':'忘了开场？补记完赛')}</div>`;
   if(!sync)footer+='<div class="fixtureNote">各场按结束时间补位，下场名单以实际开场为准。</div>';
@@ -139,14 +136,13 @@ function localCurrent(sync,active,partial,plan,all){
   else if(!rows&&!R.shortage(s))footer+=info('暂时没有可上场的组合。 '+link('nav:live','查看原因')+' '+link('restAll','集体短休'),'att');
   return fixtureBlock(title,rows,actions,'now','agendaNow',footer);
 }
-function localNext(plan,sync){
+function localNext(plan){
   const start=plan&&!s.wave?1:0;
   const pending=s.plan.slice(start);
   if(pending.length)return pending.map((r,j)=>{
     const i=j+start;
     const title=(j===0?tag('下一场','orange'):'')+'第 '+r.round+' 轮'+(r.locked?tag('已锁定'):'')+(r.pause?tag('先短休','orange'):'');
-    const used=new Set(r.games.flatMap(ids));
-    const bench=people(s).filter(p=>!used.has(p.id)).map(p=>p.name);
+    const bench=benchNames(r.games);
     return fixtureBlock(title,r.games.map(g=>localFixture(g,'future',editFixture(i,g))).join(''),planActions(i),'later',j===0?'agendaNext':'',fixtureBench(bench));
   }).join('');
   if(plan||!nextGames.length||s.clock||afterSchedule())return '';
@@ -159,12 +155,12 @@ function schedulePage(){
   const partial=s.wave?s.history.filter(g=>g.sync&&g.rnd===s.round&&g.start===s.wave.start&&s.wave.cs.includes(g.c)):[];
   const history=all?s.history.filter(g=>!partial.includes(g)).reverse():[];
   const current=R.shortage(s)&&!active.length?rosterPrompt():localCurrent(sync,active,partial,plan,all);
-  const next=all?localNext(plan,sync):'';
+  const next=all?localNext(plan):'';
   const past=history.length?fixtureBlock('已完赛 · '+history.length+' 场',history.map(g=>localDone(g)).join(''),
     link('agendaJump:now','回到当前','live'),'playedBox','agendaPast'):'';
   const remaining=afterSchedule()?0:active.length+(plan?s.plan.reduce((n,r)=>n+r.games.length,0):draft.length);
   const tools=agendaControls();
-  const undo=undoLog.length?icon('undo',reversibleFinish()?'撤销完赛':'撤销上一步','undo'):'';
+  const undo=canUndo()?icon('undo',reversibleFinish()?'撤销完赛':'撤销上一步','undo'):'';
   const subtitle=all&&plan?'预排至第 '+s.plan[s.plan.length-1].round+' 轮':'已完赛 '+s.history.length+' 场';
   return pageHead('赛程',modes[s.cfg.mode]+' · '+subtitle,undo+btn('exportMenu','导出与分享','share','small'))+
     `<div class="stack agenda"><div class="agendaTop">${agendaSwitch(scheduleView)}${tools}</div>

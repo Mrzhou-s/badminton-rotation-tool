@@ -9,7 +9,7 @@ function templateDialog(source='home'){
   modal('轮转模板',`<div class="stack"><p>${own?'选择模板会保留刚输入的名单。「一键复用」则直接用保存的名单开新局。':'将所选模板的轮转规则和场地填入设置，保留当前名单。点保存设置后生效。'}</p>
      ${templates.length?`<div><h3>我的模板</h3>${templates.map(group).join('')}</div>`:''}
      <div><h3>常用玩法</h3>${presets.map(group).join('')}</div>
-     <small>自定义好规则后，去「设置」点「存为模板」，下次可在这里找到。</small></div>`,
+     ${Rooms.peer()?'':'<small>自定义好规则后，去「设置」点「存为模板」，下次可在这里找到。</small>'}</div>`,
      btn('importTpl:'+source,'导入模板','import','small')+(own?btn('new','自定义活动','settings','primary small'):btn('close','返回设置','','primary small')))
 }
 function templateMore(t,source){

@@ -40,7 +40,7 @@ async function main() {
     await tap(h,'roomCreate');
     await waitForText(h,'#hostSignal','房间已连接');
     const url = await h.inputValue('#inviteURL');
-    assert.ok(/^https:\/\/mrzhou-s\.github\.io\/badminton-rotation-tool\/BRT-v1\.3\.html#room=[A-Z2-9]{20}$/.test(url));
+    assert.ok(/^https:\/\/mrzhou-s\.github\.io\/badminton-rotation-tool\/BRT-v1\.4\.html#room=[A-Z2-9]{20}$/.test(url));
     assert.equal(await h.locator('.roomQR svg').count(),1);
     const code = await h.innerText('.roomCode');
     await h.locator('.roomQR').screenshot({path:target+'qr.png'});

@@ -47,7 +47,7 @@ function homeHTML(){
   const own=templates.filter(t=>t.roster?.length).slice(0,2);
   return `<div class="welcome">
     <div class="welcomeHead">${art}<div><h1>今天谁来打球<span>？</span></h1><p>贴上名单，选好玩法就能排场。</p></div></div>
-    <div class="roomEntry"><span>收到球友邀请？</span>${link('roomJoin','加入房间','players')}</div>
+    <div class="roomEntry">${link('roomHost',Rooms.hosting()?'邀请球友':'创建房间','share')}${link('roomJoin','加入房间','players')}</div>
     ${comeBack}
     ${hasRunning()?`<section class="homeForm homeLive">${info('当前比赛正在计时。请先返回现场结束比赛，再创建下一场活动。')}${btn('nav:live','返回现场','live','primary')}</section>`:
      `<section class="homeForm">
@@ -124,44 +124,52 @@ function openHome(){
   if(page!=='home')home=freshHome();
   page='home';save();render();window.scrollTo(0,0)
 }
-function beginSetup(values,cfg,title,options={}){
+// A room can collect names before it has enough players for a draw.
+function setupActivity(values,cfg,title,options={}){
   if(hasRunning())throw Error('请先结束正在进行的比赛');
   checkPlayers(values);
-  if(values.length<4)throw Error('请至少输入 4 人，或先用编号排场');
   if(!title?.trim())throw Error('请输入活动名');
   const v=R.create(title.trim(),cfg);
   values.forEach(p=>R.add(v,{...p,insert:options.insert!==false&&p.insert!==false&&p.play!=='d'}));
   for(const r of options.ties||[])v.rules[key(v.players[r.a].id,v.players[r.b].id)]=r.type;
-  const proceed=()=>{activate(v);if(options.settings)goPage('settings')};
-  const needSex=v.cfg.courts.some(c=>c.mode!=='off'&&(c.mode!=='s'&&!c.d.includes('*')||c.mode!=='d'&&c.s!=='*'));
-  if(needSex&&v.players.some(p=>p.sex==='U')&&!options.settings)return genders(v);
+  return v
+}
+const needsSex=cfg=>cfg.courts.some(c=>c.mode!=='off'&&(c.mode!=='s'&&!c.d.includes('*')||c.mode!=='d'&&c.s!=='*'));
+function beginSetup(values,cfg,title,options={}){
+  if(values.length<4)throw Error('请至少输入 4 人，或先用编号排场');
+  const v=setupActivity(values,cfg,title,options);
+  if(options.settings){activate(v);goPage('settings');return}
+  return confirmGenders(v,()=>openPrepared(v),'生成对阵')
+}
+function openPrepared(v){
   const excluded=R.eligibility(v).excluded;
-  if(excluded.length&&!options.settings){
-    const combo=cfg.courts.length===1&&cfg.courts[0].d.includes('XX')&&cfg.courts[0].d.includes('MM')&&values.filter(p=>p.sex==='F').length===1;
+  if(excluded.length){
+    const {cfg,players}=v;
+    const combo=cfg.courts.length===1&&cfg.courts[0].d.includes('XX')&&cfg.courts[0].d.includes('MM')&&players.filter(p=>p.sex==='F').length===1;
     const hint=combo?'当前仅 1 位女球友。可在设置中允许男双对混双。':'请检查性别、参与意愿或调整对阵组合。';
-    return ask('有球友暂时无法上场',`<p>${esc(excluded.map(p=>p.name).join('、'))} 没有符合规则的对阵。${hint}创建后可在设置中修改。</p>`,'创建并调整规则',()=>{proceed();goPage('settings')})
+    return ask('有球友暂时无法上场',`<p>${esc(excluded.map(p=>p.name).join('、'))} 没有符合规则的对阵。${hint}创建后可在设置中修改。</p>`,'创建并调整规则',()=>{activate(v);goPage('settings')})
   }
-  proceed()
+  activate(v)
 }
 let genderFlow=null;
-function genders(v){
+function confirmGenders(v,proceed,label){
+  if(!needsSex(v.cfg)||!v.players.some(p=>p.sex==='U'))return proceed();
   const t=v.cfg.courts[0],mixed=v.cfg.courts.length===1&&t.mode==='d'&&t.d.includes('XX');
   const allF=t.mode==='s'?t.s==='F':t.d.length===1&&t.d[0]==='FF';
-  genderFlow={v,rest:allF?'F':'M'};
+  genderFlow={v,rest:allF?'F':'M',proceed,label};
   modal('补一下球员性别',`<div class="stack"><p>${mixed?'点击女球友的「女」，其余未填的球友可一键设为男。':'当前玩法有性别限制。请选择每位球友的性别，或统一补全未填项。'}</p><div id="genderList"></div><div id="genderSummary" class="minor muted"></div></div>`,
-    btn('genderContinue','生成对阵','check','primary'));
+    btn('genderContinue',label,'check','primary'));
   paintGender()
 }
 function paintGender(){
-  const {v,rest}=genderFlow;
+  const {v,rest,label}=genderFlow;
   const n=k=>v.players.filter(p=>p.sex===k).length;
   $('#genderList').innerHTML=v.players.map((p,i)=>`<div class="spread genRow"><b class="grow ell">${esc(p.name)}</b><div class="row">${['M','F'].map(x=>`<button data-act="gender:${i}:${x}" aria-label="${esc(p.name)}设为${sexNames[x]}" aria-pressed="${x===p.sex}">${sexNames[x]}</button>`).join('')}</div></div>`).join('');
   $('#genderSummary').textContent=n('M')+' 男 · '+n('F')+' 女'+(n('U')?' · '+n('U')+' 人未填':'');
-  $('[data-act="genderContinue"]').textContent=n('U')?'剩余 '+n('U')+' 人设为'+sexNames[rest]+'并继续':'生成对阵'
+  $('[data-act="genderContinue"]').textContent=n('U')?'剩余 '+n('U')+' 人设为'+sexNames[rest]+'并'+label:label
 }
 function finishGender(){
-  const {v,rest}=genderFlow;
-  const players=v.players.map(p=>profileOf({...p,sex:p.sex==='U'?rest:p.sex}));
-  const ties=Object.entries(v.rules).map(([k,type])=>{const [a,b]=k.split('-').map(id=>+id-1);return {a,b,type}});
-  beginSetup(players,v.cfg,v.title,{ties})
+  const {v,rest,proceed}=genderFlow;
+  for(const p of v.players)if(p.sex==='U')p.sex=rest;
+  return proceed()
 }

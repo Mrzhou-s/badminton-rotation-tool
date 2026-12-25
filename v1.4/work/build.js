@@ -1,5 +1,5 @@
 'use strict';
-const fs=require('node:fs'),path=require('node:path'),R=require('./engine');
+const fs=require('node:fs'),path=require('node:path');
 const local=mod=>require('./tools/pack/node_modules/'+mod);
 const babel=local('@babel/core'),preset=local('@babel/preset-env'),acorn=local('acorn'),terser=local('terser');
 const read=n=>fs.readFileSync(path.join(__dirname,n),'utf8').replace(/\r\n?/g,'\n');
@@ -7,7 +7,7 @@ const lite=require('./offline-forms.cjs');
 async function build(){
   const qr=read('tools/pack/node_modules/qrcode-generator/dist/qrcode.js').split('(function (factory)')[0];
   const site='https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.4.html';
-  const ui=['room-wire.js','collaboration.js','rooms.js','view.js','ratings.js','home.js','setup.js','pages.js','agenda.js','dialogs.js','actions.js','exports.js','app.js'].map(read).join('\n');
+  const ui=['room-wire.js','collaboration.js','operations.js','friends.js','rooms.js','view.js','ratings.js','home.js','setup.js','pages.js','agenda.js','dialogs.js','actions.js','exports.js','app.js'].map(read).join('\n');
   const engine=read('engine.js').replace(/if \(typeof module.*$/m,'');
   const source="(function(){\n"+qr+"\n"+engine+"\n"+ui+"\n})();";
   new Function(source);

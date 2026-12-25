@@ -37,7 +37,7 @@ const init=async(browser,width)=>{
   const c=await browser.newContext(device(width));
   if(!real)await c.routeWebSocket(/^wss:/,wire);
   const p=await c.newPage();
-  p.setDefaultTimeout(real?24000:6500);
+  p.setDefaultTimeout(real?65000:6500);
   p.setDefaultNavigationTimeout(50000);
   p.on('pageerror',e=>errors.push(e.message));
   return p;

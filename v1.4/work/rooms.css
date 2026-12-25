@@ -1,5 +1,5 @@
 /* Shared entry and invite */
-.roomEntry,.roomLaunch,.signal,.guestTitle,.inviteDemo,.guestPerson {
+.roomEntry,.roomLaunch,.signal,.guestTitle,.guestPerson {
   display:flex; align-items:center; gap:8px;
 }
 .roomEntry {
@@ -13,9 +13,7 @@
 }
 .liveHeading .liveMeta {margin-left:auto}
 .roomLaunch .ic {width:17px; height:17px}
-.inviteDemo {background:#eaf7ef; color:#155540; padding:18px; border-radius:14px; gap:15px}
-.inviteDemo>.ic {width:34px; height:34px; flex-shrink:0}
-.inviteDemo p {margin:5px 0 0; font-size:14px}
+
 .roomShare {display:flex; flex-direction:column; align-items:center; text-align:center; gap:12px}
 .roomQR {width:min(205px,48vw,32vh); border:1px solid #dce9e1; border-radius:13px; overflow:hidden; line-height:0}
 .roomQR svg {width:100%; height:auto}
@@ -31,7 +29,7 @@
 .signal.ended {color:#55665f}
 .signal.ended:before {background:#8a9a91}
 
-/* Read-only spectator board */
+/* Organizer mode, including authorized controls */
 .spectator #mobile {display:none}
 .spectator .hd {max-width:1080px; justify-content:space-between}
 .spectator main {max-width:1080px; padding-top:16px; padding-bottom:calc(40px + var(--safe))}
@@ -39,7 +37,7 @@
 #guestStatus {padding:0 3px}
 #guestStatus p {color:#6c5941; line-height:1.65; margin:12px 0}
 .guestTitle {justify-content:space-between; margin:20px 0}
-.guestTitle h1 {font-size:24px; line-height:1.48; overflow-wrap:anywhere}
+.guestTitle h1 {font-size:24px; line-height:1.38; overflow-wrap:anywhere}
 .guestTitle .tag {font-size:14px; flex-shrink:0}
 .roomPause {background:#fff2dd; border-radius:12px; color:#84501f; margin-bottom:12px; padding:14px}
 .guestWaiting {height:155px; background:#d8f4e4; border-radius:20px; overflow:hidden; position:relative; margin-top:20px}
@@ -48,20 +46,15 @@
 .guestCourt .field .team {width:39%; gap:8px; padding:6px 0}
 .guestCourt .field .athlete {max-width:100%}
 .guestCourt .field .athlete b {min-width:0; width:auto; max-width:100%; padding:5px 10px}
-.guestCourt .field .athlete b span {overflow-wrap:anywhere; text-align:center; line-height:1.4}
+.guestCourt .field .athlete b span {overflow-wrap:anywhere; text-align:center; line-height:1.3}
 .guestCourt .soon {padding:14px 1px 0; line-height:1.6; overflow-wrap:anywhere; min-height:36px}
 .guestCourt .cardtop {flex-wrap:wrap; gap:5px}
 .guestCourt .cardtop>div {gap:6px; flex-wrap:wrap}
-.guestLists {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:14px; margin-top:14px; align-items:start}
-.guestLists h3 .ic {color:#067752}
+
 .guestBench {display:flex; flex-wrap:wrap; gap:9px; margin-top:15px}
 .guestPerson {border-radius:10px; background:#f3f8f5; font-size:15px; padding:9px 12px; flex-wrap:wrap; overflow-wrap:anywhere}
 .guestPerson small {color:#537060}
-.guestResult {border-top:1px solid #e7eee9; padding:12px 0 0; margin-top:12px; display:grid;
-  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:6px 13px; font-size:15px; overflow-wrap:anywhere}
-.guestResult small {grid-column:1/-1; color:#67796f}
-.guestResult span:last-child {text-align:right}
-.guestResult b {font-size:14px; color:var(--green)}
+
 @media (max-width:760px) {
   .roomEntry {padding:7px 20px}
   .roomEntry,.roomEntry .link {font-size:13px}
@@ -70,7 +63,7 @@
   .liveHeading .liveMeta {grid-column:1/-1; margin-left:0}
   .guestTitle {margin:15px 0}
   .guestTitle h1 {font-size:21px}
-  .guestLists {grid-template-columns:minmax(0,1fr)}
+
   .guestCourt .field {aspect-ratio:auto; min-height:181px; max-height:none}
   .guestCourt .field .athlete b {font-size:17px}
   .guestCourt .net.score {font-size:14px; padding:4px 6px}
@@ -132,3 +125,42 @@
 .guestCourt.guestFinished .fixtureTeams{margin-top:6px;color:#39594c}
 .guestCourt.guestFinished .fixtureOps{margin:0}
 .guestCourt.guestFinished .fixtureInfo small{margin-left:auto}
+
+/* Room choice and the shared roster shortcut */
+.roomModes{display:grid;gap:10px}
+.roomMode{display:flex;align-items:flex-start;gap:12px;cursor:pointer}
+.roomMode input[type=radio]{margin:17px 0 0 2px;width:19px;height:19px;flex-shrink:0;accent-color:#078459}
+.roomMode span{flex:1;padding:13px 15px;border:1px solid var(--line);border-radius:14px}
+.roomMode input:checked+span{background:#edf9f1;color:#086747;border-color:#199067}
+.roomMode b{font-size:16px}
+.roomMode small,.signupBar small,.shareInfo small{display:block;line-height:1.55;margin-top:4px;color:#547066;font-weight:400}
+.shareInfo{width:100%;border-radius:12px;background:#eff9f3;color:#086747;padding:11px 14px;text-align:left}
+.shareInfo b,.signupBar b{margin-right:12px}
+.shareInfo span,.signupBar span{font-size:13px}
+.shareInfo small:empty{display:none}
+.signupBar{display:flex;align-items:center;gap:10px;border:1px solid #d5eadd;border-radius:14px;
+  background:linear-gradient(105deg,#eaf8ef,#f8fdf9);padding:13px 16px;color:#11684c;margin:12px 0;font-size:14px}
+.signupBar .btn{flex:none;max-width:48%}
+.signupBar small{font-size:13px}
+.signupBar .btn .ell{max-width:7em;min-width:0}
+.cohost [data-act=home],.cohost [data-act=library],.cohost [data-act=clear],.cohost [data-act=saveTpl],
+.cohost [data-act^=importTpl]{display:none}
+.cohost .hd{justify-content:space-between}
+.cohost #guestStatus{white-space:nowrap;font-size:13px}
+.cohost #banner:empty{display:none}
+@media(max-width:620px){
+  .signupBar{padding:10px 11px;gap:6px}
+  .signupBar .btn{padding:7px 10px}
+  .signupBar .btn .ell{max-width:4em}
+  .signupBar b{margin-right:7px}
+  .signupBar small,.signupBar span{font-size:12px}
+  .signupBar .btn .ic{display:none}
+  .cohost .hd .tools{gap:4px}
+  .cohost .hd .btn{padding:0 9px}
+  .cohost .hd .brand{font-size:16px;gap:7px}
+}
+@media(max-width:365px){
+  .cohost .hd .brand .logo{width:24px;height:24px}
+  .signupBar .btn .ell{max-width:2.7em}
+  .signupBar span{display:block;margin-top:2px}
+}

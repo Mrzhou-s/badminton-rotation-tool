@@ -19,7 +19,7 @@ function localValue(v,caption='中羽等级',zero=true){
 function asRating(v='',ref='',kind=''){
   let t=halfWidth(v).trim().replace(/^(专业|运动员等级)[:：]?/,'');
   const p={rating:null,skill:0};
-  if(!kind||kind!=='zy'){
+  if(kind!=='zy'){
     const parts=t.split(/[@＠]/);
     if(parts.length>2||parts.length===2&&!(parts[1]||'').length)throw Error('请在 @ 后填写本局参考分');
     if(parts.length===2){ref=parts[1];t=parts[0]}

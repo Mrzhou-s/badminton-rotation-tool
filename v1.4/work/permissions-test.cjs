@@ -9,7 +9,7 @@ assert.equal(R.begin(s,draft),'');
 const env={R,s,draft:[],live:R.live,copy:R.copy,people:R.people,ids:R.ids,name:id=>R.byId(s,id).name,
   reversibleFinish:()=>0,afterSchedule:()=>false,planIssue:'',extra:false,changed:false,eligible:{},
   dlg:{open:false},page:'live',change:fn=>fn()};
-const logic=vm.runInNewContext(fs.readFileSync(require.resolve('./collaboration'),'utf8')+'\nCoPlay',env);
+const logic=vm.runInNewContext(['./operations','./collaboration'].map(n=>fs.readFileSync(require.resolve(n),'utf8')).join('\n')+'\nCoPlay',env);
 const grants={
   view:[],
   score:['score'],
@@ -18,7 +18,7 @@ const grants={
 };
 let checks=0;
 for(const [role,actions] of Object.entries(grants)){
-  for(const op of [...grants.manage,'clear','deleteP','roomGrant','roomStop','backup','undo','delCurrent']){
+  for(const op of [...grants.manage,'clear','deleteP','roomGrant','roomStop','backup','undo','delCurrent','signup','players','remove','status','rules','section']){
     assert.equal(logic.can(role,op),actions.includes(op),role+' / '+op);
     checks++;
   }

@@ -6,7 +6,7 @@ const $=sel=>document.querySelector(sel), $$=sel=>[...document.querySelectorAll(
  const STORE=location.protocol==='file:'?'yuqiu.rotate.v1.4':previousStore;
  let activityOpen=false;
  let templates=[],home={},preserveOnReload=false;
- let s,archive=[],undoLog=[],page='home',big=false,draft=[],nextGames=[],eligible=null,changed=true,unsafe=false,storageMsg='',toastTimer,salt=0,extra=false,statsTab='members',scheduleView='current',selected='all',forceCourt=null,noInsert=false,manual=false,saving=false;
+ let s,archive=[],undoLog=[],page='home',big=false,draft=[],nextGames=[],eligible=null,changed=true,unsafe=false,storageMsg='',toastTimer,salt=0,extra=false,statsTab='members',scheduleView='current',selected='all',forceCourt=null,noInsert=false,manual=false;
  const dlg=$('#modal');
  const icons={
   live:'M3 5h18v14H3z M3 8h18M3 16h18M12 5v14M7 8v8M17 8v8M3 12h4m10 0h4',
@@ -66,6 +66,11 @@ const $=sel=>document.querySelector(sel), $$=sel=>[...document.querySelectorAll(
  const name=(id,st=s)=>byId(st,id)?.name||'已移除';
  const team=(t,st=s)=>t.map(id=>name(id,st)).join(' / ');
  const versus=(g,st=s)=>g.teams.map(t=>team(t,st)).join('  vs  ');
+ // Only matches in the same round take a player off that round's bench.
+ function benchNames(games){
+   const used=new Set(games.flatMap(ids));
+   return people(s).filter(p=>!used.has(p.id)).map(p=>p.name)
+ }
  const matchType=(g,st=s)=>{
    if(g.insert)return '临时单打';
    const z=g.teams.map(t=>t.map(id=>byId(st,id)));
@@ -80,8 +85,8 @@ const $=sel=>document.querySelector(sel), $$=sel=>[...document.querySelectorAll(
    return (m>=60?Math.floor(m/60)+':':'')+pad(m%60)+':'+pad(t%60)
  }
  const date=t=>{let d=new Date(t);return `${d.getMonth()+1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`};
- const stamp=t=>`<span data-since="${t}">${duration(Date.now()-t)}</span>`;
- const left=t=>`<span data-left="${t}">${duration(t-Date.now())}</span>`;
+ const stamp=t=>`<span data-since="${t}">${duration(Friends.time()-t)}</span>`;
+ const left=t=>`<span data-left="${t}">${duration(t-Friends.time())}</span>`;
  const prefs={social:'换搭档优先',skill:'实力均衡优先',random:'自由随机'};
  const sexNames={U:'未设置',M:'男',F:'女'},playNames={a:'单双打均可',d:'只打双打',s:'只打单打'};
  const modes={sync:'统一轮次',free:'各场独立'};
@@ -97,6 +102,13 @@ const $=sel=>document.querySelector(sel), $$=sel=>[...document.querySelectorAll(
  function nav(m){return tabs.map(([a,b,c])=>`<button data-act="nav:${a}" class="navbtn ${page===a?'active':''}" ${page===a?'aria-current="page"':''}>${ic(a)}${m?b:c}</button>`).join('')}
  const logo=`<svg viewBox="0 0 40 40" class="logo" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="#078459"/><g transform="translate(12 27) rotate(44)"><path d="M-5-2-10-20q3-2 6 0 4-3 8 0 3-2 6 0L5-2Z" fill="#fff"/><path d="m-4-20 2 17m6-17L2-3M-8-12H8M-6-5H6" stroke="#078459" stroke-width="1.15" fill="none"/><path d="M-5 0h10a5 5 0 01-10 0" fill="#f9cc6c"/></g></svg>`;
  function head(){
+   if(Rooms.peer()){
+     $('#top').innerHTML=`<div class="hd"><button data-act="nav:live" class="brand">${logo}球友共管</button>
+       <nav>${nav(false)}</nav><div class="tools"><span id="guestStatus" role="status"></span>
+       ${icon('roomRefresh','刷新球局','repeat')}${btn('roomLeave','退出房间','','small')}</div></div>`;
+     $('#mobile').innerHTML=nav(true);
+     Friends.status();return;
+   }
    const homePage=page==='home';
    $('#top').innerHTML=`<div class="hd"><button class="brand" data-act="home" title="回到名单首页">${logo}羽球轮转助手${homePage?'<small class="version">1.4</small>':''}</button>${homePage?'':`<nav>${nav(false)}</nav>`}<div class="tools">${unsafe||homePage?'':`<span class="saved row">${ic('saved')}已保存</span>`}${icon('help','使用帮助','help')}${btn('library','我的活动','folder','small')}</div></div>`;
    $('#mobile').innerHTML=homePage?'':nav(true);
@@ -232,12 +244,12 @@ function getStatus(p){
    const content=tags.map(([k,t,i])=>{
      let list=k==='queue'?eligibleQueue:s.players.filter(p=>!p.hidden&&getStatus(p).type===k);
      if(!list.length)return '';
-     return `<div class="qgroup"><div class="qt">${ic(i)}${t} · ${list.length}</div>${list.length?`<div class="rows">${list.map(p=>{
+     return `<div class="qgroup"><div class="qt">${ic(i)}${t} · ${list.length}</div><div class="rows">${list.map(p=>{
        const c=Object.keys(planned).find(j=>planned[j].includes(p.id));
        const next=nextGames.find(g=>ids(g).includes(p.id));
        const hint=c!==undefined?(+c+1)+' 号场轮休':next?'下场建议 '+(next.c+1)+' 号场':p.last>=0?wPrev(p):'公共候场';
        return `<button class="item" data-act="person:${p.id}">${avatar(p)}<div class="grow ell"><b class="ell">${esc(p.name)}</b>${k==='queue'||k==='rest'?`<small class="ell">${hint}${s.started&&k==='queue'?' · '+stamp(p.idle):''}</small>`:''}</div><span class="sm ${k==='rest'?'warn':'muted'}">${k==='rest'?getStatus(p).label:`已打 ${p.games} 场`}</span>${ic('right')}</button>`
-     }).join('')}</div>`:''}</div>`
+     }).join('')}</div></div>`
    }).join('');
    return `<aside class="panel queue"><div class="spread"><h3 class="row">${ic('players')}场边名单</h3>${link('add','加人','add')}</div>${content||'<div class="minor muted mt">本轮全员上场</div>'}
    ${!live(s).length&&people(s).length===4&&!s.clock?`<div class="qgroup below">${link('restAll','集体短休','cup')}</div>`:''}</aside>`
@@ -254,8 +266,8 @@ function getStatus(p){
    if(constrained&&!eligible.excluded.length)a.push(info(esc(constrained)+link('nav:settings','调整场地规则'),'att'));
    const inserted=draft.filter(g=>g.insert);
    if(inserted.length){
-     const off=people(s).filter(p=>!draft.concat(live(s)).flatMap(ids).includes(p.id));
-     a.push(info(`<b>建议插入单打</b>　${inserted.map(g=>g.c+1+' 号场 '+esc(versus(g))).join('，')}。本次休息 ${off.map(p=>esc(p.name)).join('、')||'无人'}。开场时确认，仅本次有效。${!s.plan.length?link('decline','保留双打方案'):''}`,'att'))
+     const off=benchNames(draft.concat(live(s)));
+     a.push(info(`<b>建议插入单打</b>　${inserted.map(g=>g.c+1+' 号场 '+esc(versus(g))).join('，')}。本次休息 ${off.map(esc).join('、')||'无人'}。开场时确认，仅本次有效。${!s.plan.length?link('decline','保留双打方案'):''}`,'att'))
    }
    if(extra)a.push(info(`当前预览已放宽自动连打保护，仅对这次开场生效。${link('revertExtra','恢复保护')}`,'att'));
    if(!s.wave){
@@ -272,10 +284,16 @@ function getStatus(p){
  function hero(){
    return `<div class="liveHeading"><div class="row"><h1 class="ell" title="${esc(s.title)}">${esc(s.title)}</h1>${icon('rename','修改活动名称','edit')}</div>
     ${Rooms.hostButton()}<div class="row liveMeta"><button data-act="nav:players">${people(s).length} 人到场</button><i></i><button data-act="nav:settings">${courtIds(s).length} 片场地</button><i></i><button data-act="mode">${modes[s.cfg.mode]}${ic('down')}</button></div>
-    </div>`
+    </div>${Friends.bar()}`
  }
  function rosterPrompt(){
    const n=R.roster(s).length;
+   if(Rooms.friends())return `<section class="panel rosterPrompt">
+    <h3 class="row">${ic('players')}${n?'已报名 '+n+' 人':'邀请球友'}</h3>
+    <p class="wraptext">${n?R.roster(s).map(p=>esc(p.name)).join('、'):'把邀请链接发到群里，大家用自己的手机报名。'}</p>
+    <div class="actions">${page==='players'?btn('add','添加球员','add','small'):btn('nav:players','管理名单','players','small')}${btn('batch','批量添加','import','small')}</div>
+    ${s.clock?link('unpause','结束集体休息','cup'):''}
+   </section>`;
    return `<section class="panel rosterPrompt">
      <div class="row">${ic('players')}<h3>${n?'名单有 '+n+' 人':'名单为空'}，还需 ${4-n} 人</h3></div>
      <p>${hasRunning()?'本场可以正常结束。':''}满 4 人后可继续排场。${s.history.length?'已完成的比赛和比分都保留在「赛程」里。':'可以先补上名单，场地和规则会保留。'}</p>
@@ -294,8 +312,9 @@ function getStatus(p){
      btn('endAll',only?'结束本场':'全部结束','check','primary'):
      btn('startAll',draft.some(g=>g.insert)?'确认开场':only?'开始比赛':'全部开始','play','go',waiting?'':'disabled');
    const tools=`<div class="tools">
-     ${big?btn('big','退出大字','board'):`${undoLog.length?icon('undo','撤销上一步','undo'):''}${!short&&!s.wave&&!s.clock?btn('shuffle','<span class="deskLabel">重排</span>','shuffle','','aria-label="重新匹配"'):''}${icon('liveMore','更多操作','more')}`}
+     ${big?btn('big','退出大字','board'):`${canUndo()?icon('undo','撤销上一步','undo'):''}${!short&&!s.wave&&!s.clock?btn('shuffle','<span class="deskLabel">重排</span>','shuffle','','aria-label="重新匹配"'):''}${icon('liveMore','更多操作','more')}`}
      ${only||short&&!on?'':main}</div>`;
+   if(short&&!on&&Rooms.friends())return hero()+`<div class="spread topbar"><h2>报名中</h2>${tools}</div>`+rosterPrompt();
    if(short)return `${hero()}<div class="spread topbar"><h2>${round}</h2>${tools}</div>
      <div class="dashboard"><div class="stack">${rosterPrompt()}
        ${on?`<div class="courts ${only?'one':''}">${active.map(g=>board(g.c,groups,only,main)).join('')}</div>`:''}

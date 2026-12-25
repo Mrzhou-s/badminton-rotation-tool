@@ -5,14 +5,13 @@ const pNameList=(p=s.players)=>Object.fromEntries(p.map(x=>[x.id,x.name]));
  const metric=(label,value)=>`<div class="metric"><strong>${value}</strong><small>${label}</small></div>`;
  function playersPage(){
    const list=R.roster(s),n=list.length;
-   const previous=undoLog[undoLog.length-1];
-   const restore=previous&&R.roster(previous.state).length>n?link('undo','撤销移除','undo'):'';
+   const restore=canRestoreRoster()?link('undo','撤销移除','undo'):'';
    const manage=`<div class="rosterTools">${restore}${n&&!hasRunning()?link('clearRoster','清空名单','bin','subtleDelete'):''}</div>`;
-   if(!n)return pageHead('球员管理','当前名单 · 0 人',restore)+rosterPrompt();
+   if(!n)return pageHead('球员管理','当前名单 · 0 人',restore)+Friends.bar()+rosterPrompt();
    const arr=list.filter(p=>selected==='all'||selected==='ready'&&p.status==='ready'||selected==='rest'&&getStatus(p).type==='rest'||selected==='away'&&p.status!=='ready');
    return pageHead('球员管理',`共 ${n} 人 · ${list.filter(p=>p.sex==='M').length} 男 · ${list.filter(p=>p.sex==='F').length} 女 · ${list.filter(p=>p.sex==='U').length} 人未设置性别`,
      (n>1?btn('rules','搭档限制','players'):'')+btn('batch','批量添加','import')+btn('add','添加球员','add','primary'))+
-     `<div class="stack">${n<4?info('还需 '+(4-n)+' 人，补到 4 人后可以继续排场。'):''}
+     Friends.bar()+`<div class="stack">${n<4&&!Rooms.friends()?info('还需 '+(4-n)+' 人，补到 4 人后可以继续排场。'):''}
      ${selectRow({all:'全部球员',ready:'在场',rest:'休息中',away:'暂离 / 退场'},selected,'filter')}
      ${Object.keys(s.rules).length?info(Object.entries(s.rules).map(([k,v])=>esc(k.split('-').map(i=>name(i)).join('、'))+' · '+rNames[v]).join('　')):''}
      ${ratingInfo()}
@@ -101,7 +100,7 @@ const pNameList=(p=s.players)=>Object.fromEntries(p.map(x=>[x.id,x.name]));
  }
 function statData(){
    const rel=R.relations(s),pool=s.players.filter(p=>!p.hidden||p.games),busy=occupied(s);
-   const now=Date.now();
+   const now=Friends.time();
    const headers=['球员','总场次','双打','单打','上场时间','休息段数','累计等待','最长连打','搭档数','搭档覆盖','对手数','胜 / 负 / 平','整轮轮空'];
    const eligiblePairs=[...eligible.matches];
    function data(p){
@@ -116,7 +115,7 @@ function statData(){
  const statName=p=>p.name+(p.hidden?'（已移除）':'');
  function statsPage(){
    const {rel,pool,rows,covered,possible}=statData(),pairs=statsTab==='pairs';
-   const matrix=pool.map(p=>`<tr><td>${esc(statName(p))}</td>${pool.map(q=>{
+   const matrix=statsTab==='members'?'':pool.map(p=>`<tr><td>${esc(statName(p))}</td>${pool.map(q=>{
      const k=key(p.id,q.id),n=(pairs?rel.pairs:rel.opps)[k]||0,skip=p===q||pairs&&!eligible.matches.has(k)&&!n;
      return `<td class="${skip?'mutecell':n?'played':'fresh'}" title="${esc(p.name+' / '+q.name)}">${skip?'—':n}</td>`
    }).join('')}</tr>`).join('');

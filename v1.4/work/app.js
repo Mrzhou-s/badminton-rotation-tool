@@ -6,19 +6,27 @@ function render(){
    if(page==='home'){
      document.body.classList.remove('big');head();$('#main').innerHTML=homeHTML();homeChoices();return
    }
-   if(R.tick(s)){changed=true;save()}
-   if(changed||!eligible)refreshDraft();
-   if(page==='live'||page==='schedule'||Rooms.hosting())nextDraw();
+   if(Rooms.peer()){
+     $('#main').dataset.revision=Friends.revision();
+     if(page==='settings')$('#main').dataset.settings=JSON.stringify([s.title,s.cfg]);
+   }
+   else{
+     if(R.tick(s)){changed=true;save()}
+     if(changed||!eligible)refreshDraft();
+     if(page==='live'||page==='schedule'||Rooms.hosting())nextDraw();
+   }
    document.body.classList.toggle('big',big);
    head();
    $('#main').innerHTML=({live:liveView,players:playersPage,schedule:schedulePage,stats:statsPage,settings:settingsPage})[page]();
+   if(Rooms.peer())Friends.freeze();
  }
  function updateTimes(){
-   const now=Date.now();
+   if(Friends.ended())return;
+   const now=Friends.time();
    $$('[data-since]').forEach(el=>el.textContent=duration(now-Number(el.dataset.since)));
    $$('[data-left]').forEach(el=>el.textContent=duration(Number(el.dataset.left)-now));
-   if(Rooms.watching())return;
-   if(!dlg.open&&R.tick(s,now)){
+   if(Rooms.watching()||Rooms.peer())return;
+   if((!dlg.open||$('#hostSignal'))&&R.tick(s,now)){
      resetChoices();save();
      if(page!=='settings'&&page!=='home')render()
    }
@@ -72,7 +80,7 @@ function render(){
    if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)close()
  });
  window.addEventListener('storage',e=>{
-   if(!Rooms.watching()&&e.key===STORE&&e.newValue){
+   if(!Rooms.watching()&&!Rooms.peer()&&e.key===STORE&&e.newValue){
      if(Rooms.hosting())Rooms.stop();
      preserveOnReload=true;unsafe=true;storageMsg='另一窗口更新了本地记录。请先备份当前数据，避免两处同时操作。';head()
    }
@@ -93,7 +101,7 @@ function render(){
    try{
      raw=localStorage.getItem(STORE);
      if(raw===null&&STORE!==previousStore){
-       raw=localStorage.getItem('yuqiu.rotate.v1.2.1')||localStorage.getItem(previousStore);
+       raw=localStorage.getItem('yuqiu.rotate.v1.3')||localStorage.getItem('yuqiu.rotate.v1.2.1')||localStorage.getItem(previousStore);
        copyPrevious=!!raw
      }
      if(raw){
@@ -110,7 +118,7 @@ function render(){
          }
        }else if(s)page='live'
      }
-   }catch(err){
+   }catch{
      unsafe=true;preserveOnReload=!!raw;storageMsg='无法完整读取本地存档。请先备份活动，或换用可保存数据的浏览器。'
    }
    if(!s)s=R.create();

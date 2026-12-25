@@ -5,11 +5,15 @@ let pending=null;
    $('#toast').textContent=msg;$('#toast').className='show';
    toastTimer=setTimeout(()=>$('#toast').className='',3400)
  }
- function close(){dlg.close();pending=null;dlg.innerHTML=''}
+ function close(){dlg.close();pending=null;genderFlow=null;dlg.innerHTML=''}
  function modal(title,body,footer='',wide=false){
    dlg.style.width=wide?'min(690px, 97vw)':'';
    dlg.innerHTML=`<div class="dialoghead"><h2 id="modalTitle">${esc(title)}</h2>${icon('close','关闭','close')}</div><div class="dialogbody">${body}</div><div id="formError" role="alert"></div>${footer?`<div class="dialogfoot">${footer}</div>`:''}`;
-   if(!dlg.open)dlg.showModal();
+   if(!dlg.open){
+     dlg.dataset.revision=Rooms.peer()?Friends.revision():'';
+     if(Rooms.peer())dlg.dataset.settings=JSON.stringify([s.title,s.cfg]);
+     dlg.showModal();
+   }
    $('.dialogbody').scrollTop=0;
  }
  const cancel=()=>btn('close','取消');
@@ -79,22 +83,24 @@ let pending=null;
      $('#quickTip').innerHTML=message?info(esc(message)+check('useRec',`改用 ${d} 片双打、${rec.length-d} 片单打${k>rec.length?'，其余暂关':''}`,false),'att'):`<small>${n} 人 · ${k} 片场　${esc(cfg.courts.map(cname).join(' / '))}</small>`;
    }catch(e){$('#quickTip').textContent=e.message}
  }
- function editPlayer(id){
+ function editPlayer(id,signup=false){
    const p=byId(s,id)||{id:0,name:'',sex:'U',skill:0,play:'a',insert:true};
    const busy=occupied(s).has(p.id);
-   modal(id?'编辑球员':'添加球员',`<div class="stack">${field('姓名或昵称',txt('pname',p.name,16,'例如 小林'))}
+   modal(signup?'报名参赛':id?'编辑球员':'添加球员',`<div class="stack">${field('姓名或昵称',txt('pname',p.name,16,'例如 小林'))}
     <div class="two">${field('性别',select('psex',sexNames,p.sex))}${field('参与意愿',select('pplay',playNames,p.play))}</div>
+    ${signup?'<small>球友可以查看本次报名资料并共同管理。'+(needsSex(s.cfg)?'该玩法有性别要求。':'')+'</small><details class="guide"><summary>选填评级与临时单打意愿</summary>':''}
     ${ratingFields(p)}
     ${check('pinsert','接受临时插入单打',p.insert,p.play==='d'?'disabled':'')}
+    ${signup?'</details>':''}
     ${busy?info('修改项目偏好和性别只对之后的排场生效。'):''}
-    ${id&&!busy?`<div>${btn('deleteP:'+p.id,'移除球员','bin','small bad')}</div>`:''}</div>`,footer('saveP:'+p.id,id?'保存修改':'加入活动'));
+    ${id&&!busy?`<div>${btn('deleteP:'+p.id,'移除球员','bin','small bad')}</div>`:''}</div>`,signup?footer('roomSignupSave','确认报名','check'):footer('saveP:'+p.id,id?'保存修改':'加入活动'));
    showRating();if(!id)$('#pname').focus()
  }
  function person(id){
    const p=byId(s,id),q=getStatus(p),busy=occupied(s).has(id);
-   const actions=busy?info('比赛结束后可安排休息或退场。换错球员可先撤销开场，再调整对阵。'):
+   const actions=busy?listBtn('status:'+id+':'+(p.restNext?'stay':'restNext'),'cup',p.restNext?'取消下场休息':'打完休息一局',p.restNext?'已预约本场结束后休息一局':'本场照常打完，下一局不排你'):
    p.status!=='ready'?listBtn('status:'+id+':resume','play',p.status==='away'?'回到候场':'重新加入','按在场球员的进度参与后续轮换'):
-   `<div>${q.type==='rest'?listBtn('status:'+id+':clear','play','提前结束休息','由组织者确认已恢复，解除本次连打保护'):''}
+   `<div>${q.type==='rest'?listBtn('status:'+id+':clear','play','提前结束休息','确认已恢复体力，解除本次连打保护'):''}
    <div class="spread" style="padding:9px 10px"><label>休息分钟<input type="number" id="personalMin" min="1" max="120" value="${s.cfg.mins}" style="max-width:110px"></label>${btn('status:'+id+':clock',p.hold?'重新计时':'定时休息','cup','faint')}</div>
    ${listBtn('status:'+id+':skip','timer','休息一局',`等 ${courtIds(s).includes(p.last)?p.last+1:courtIds(s)[0]+1} 号场接下来的完整一局结束`)}
    ${listBtn('status:'+id+':queue','players','进入候场','不清零连打次数，到达上限仍需轮休')}
@@ -102,7 +108,9 @@ let pending=null;
    ${listBtn('status:'+id+':gone','flag','提前退场','本次不再安排，保留历史比赛')}</div>`;
    modal(p.name,`<div class="stack"><div class="row">${avatar(p)}<div class="grow"><b>${playNames[p.play]}</b><br><small>${sexNames[p.sex]} · ${esc(ratingLabel(p,true))}</small></div>${tag(q.label,q.cl)}</div>
    <div class="two">${metric('已打场次',p.games)}${metric('连续上场',p.streak)}</div>${actions}
-   ${busy?'':link('deleteP:'+id,'移除球员','bin','subtleDelete')}</div>`,btn('edit:'+id,'编辑信息','edit')+btn('close','完成','','primary'))
+   ${Friends.identifyButton(p)}
+   ${busy?'':link('deleteP:'+id,Friends.mine(p)?'取消我的报名':'移除球员','bin','subtleDelete')}</div>`,btn('edit:'+id,'编辑信息','edit')+btn('close','完成','','primary'))
+   dlg.dataset.attendance=attendance(p);
  }
  function rulesDialog(){
    const list=s.players.filter(p=>p.status!=='gone'&&p.play!=='s');
@@ -140,6 +148,7 @@ function swapDialog(c,i=-1){
    ${scoreFields(g.teams.map(t=>team(t)),g.score)}<p>双方都留空即可跳过比分。只有已结束且填写比分的比赛计入胜负。</p>
    ${link('resetScore','清除比分','undo')}${!editing&&s.cfg.mode==='free'?info('本场结束后重新排人，其他场地继续比赛。'):''}</div>`,
    cancel()+(!ending&&!editing?btn('finishScore:'+g.c,'保存并结束','check','faint'):'')+btn(editing?'histSave:'+g.serial:ending?'finishScore:'+g.c:'saveScore:'+g.c,ending?'确认结束':'保存比分',ending?'check':'save','primary'))
+   dlg.dataset.scoreTarget=JSON.stringify(scoreTarget(g,editing));
  }
  function getScore(){
    const sv=[$('#score0'),$('#score1')];
@@ -148,12 +157,12 @@ function swapDialog(c,i=-1){
    return sv.map(e=>+e.value)
  }
  function launchDialog(games,go){
-   const bench=people(s).filter(p=>!games.concat(live(s)).flatMap(ids).includes(p.id));
+   const bench=benchNames(games.concat(live(s)));
    const inserted=games.some(x=>x.insert);
    if(!extra&&!inserted)return go();
    ask(extra?'确认放宽连打上限':'确认本次插入单打',
    `<div class="stack">${info(extra?'只对本次开场放宽自动连打限制，球员主动申请的休息仍然有效。':'下局恢复原场地设置。只有接受临时单打的球员会被安排。','att')}
-   ${games.map(g=>matchrow(g)).join('')}<p>本次轮休　${bench.map(p=>esc(p.name)).join('、')||'无'}</p></div>`,'确认开场',go)
+   ${games.map(g=>matchrow(g)).join('')}<p>本次轮休　${bench.map(esc).join('、')||'无'}</p></div>`,'确认开场',go)
  }
  function courtMenu(c){
    const active=s.running[c],free=!active&&!s.wave&&!s.clock&&!R.shortage(s);
@@ -200,8 +209,9 @@ ${info('资料仅保存在此浏览器。换设备、浏览器或文件位置前
  function wechatHelp(){
    modal('微信进房与协作',`<div class="stack">
      <h3>收到邀请</h3><p>点微信群里的邀请链接，或在首页选「加入房间」，粘贴房间码。微信若限制打开，可复制完整链接到手机浏览器。</p>
-     <h3>发起比赛</h3><p>生成对阵后，在「现场」点「共享房间 → 创建房间」。把邀请链接发到群里，球友各用自己的流量或无线网就能查看实时对阵。</p>
-     <h3>让球友一起操作</h3><p>默认只读。房主在邀请页点「一键开放协作」，所有持链接的球友都可以直接修改比赛和活动设置。只想让场边帮忙记分，可点「仅记比分」。点「收回权限」立即恢复只读。</p>
+     <h3>球友共管</h3><p>在首页点「创建房间」，可以先不填名单。邀请发到群里，大家进房点「我要报名」。名单已有自己时，点昵称选「这是我」。点「我的状态」可选候场、定时休息，正在比赛时可选「打完休息一局」。满 4 人且组合合规后，任何人都能排赛、开场和记分。</p>
+     <h3>主办方管理</h3><p>填好名单再建房，或在「现场 → 共享房间」选择此模式。进房默认只读。房主可点「一键开放协作」，也可只允许记分。点「收回权限」立即恢复只读。</p>
+     <p>两种模式都能跨网使用，只有创建者能结束共享。共管时所有持邀请者都能查看本场评级、管理球员和比赛，请只发给信任的人。</p>
      <p>比赛时请把房主页面留在前台。手机锁屏或微信切到后台可能暂停同步，回到页面后会重新连接。</p>
      <a href="${Rooms.site}" class="btn faint">在线完整版</a>
      ${offlineCopy()}
@@ -214,7 +224,7 @@ ${info('资料仅保存在此浏览器。换设备、浏览器或文件位置前
     <h3>快速开始</h3><p>粘贴 4～20 人的名单，选玩法，再点「生成对阵」。可导入 TXT、CSV 名单或旧版 JSON 备份。点左上角标志回到首页。</p>
     <h3>找对阵与完赛</h3><p>「赛程」可切换当前和全部对阵。进行中点「标记完赛」即可结算。忘记开场可补记完赛，不计时长。点「已完赛」可跳到历史补分，点「当前」返回正在打的轮次。</p>
     <h3>下次照着打</h3><p>「设置 → 存为模板」保存场地、轮转规则和偏好。勾选记住名单后，回到首页点「一键复用」即可开新局。</p>
-    <h3>轮转和休息</h3><p>统一轮次等全部场地结束后换人，各场独立则结束一场补一场。点人名可申请休息、暂离或退场。候场保留连打次数，真正轮空或休满时间后清零。临时改单打需开场时确认。</p>
+    <h3>轮转和休息</h3><p>统一轮次等全部场地结束后换人，各场独立则结束一场补一场。点人名可申请休息、暂离或退场。正在比赛时，点「打完休息一局」即可跳过原场的下一局。候场保留连打次数，真正轮空或休满时间后清零。临时改单打需开场时确认。</p>
     <h3>匹配和评级</h3><p>先满足资格和休息要求，再优先安排打得少、等得久的球友。中羽支持 1～10 级和一位小数。闪动选 L0.5～L7、L8 或 L9，运动员按称号录入。不同体系混用时，请为非中羽球友填写本局参考分，未填按平均水平匹配。</p>
     ${flashHelp()}
     <h3>整理名单</h3><p>在「球员」点名字或铅笔可移除一人。页面底部可清空名单，已结束的比赛和统计会保留。满 4 人后可继续排场。误删可立即点「撤销移除」。</p>

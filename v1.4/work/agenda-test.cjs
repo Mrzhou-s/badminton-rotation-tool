@@ -1,7 +1,7 @@
 'use strict';
 const {chromium}=require('playwright-core');
 const assert=require('node:assert/strict'),fs=require('node:fs');
-const {init,tap,txt,visible,absent,closed,count,score,capture,errors,output,url}=require('./collaboration-test.cjs');
+const {init,tap,txt,visible,absent,closed,count,score,errors,output,url}=require('./collaboration-test.cjs');
 const R=require('./engine');
 const slot=url.startsWith('https:')?'yuqiu.rotate.v1.2':'yuqiu.rotate.v1.4';
 const state=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)).current,slot);
@@ -54,6 +54,12 @@ async function run(){
     assert.ok(first.players.every(p=>p.ms===0));assert.equal(first.players.filter(p=>p.games===1).length,4);
     await tap(h,'undoFinish:1');await count(h,'.fixture.future',1);assert.equal((await state(h)).history.length,0);
     await tap(h,'startAll');await tap(h,'score:0');await score(h,21,19);await tap(h,'saveScore:0');
+    const bench=(await h.locator('#agendaNext .fixtureBench').innerText()).replace(/^轮休\s*/,'');
+    assert.equal(bench.split('、').length,2);
+    await tap(h,'exportMenu');
+    const download=h.waitForEvent('download');await tap(h,'csv:games');
+    const csv=fs.readFileSync(await (await download).path(),'utf8').trim();
+    assert.ok(csv.endsWith(',"'+bench+'"'),'比赛中导出的下一轮轮休名单与赛程一致');
     await tap(h,'finishNow:0:1');await txt(h,'.fixture.done','21 : 19');
     await tap(h,'startAll');await tap(h,'finishNow:0:2');await txt(h,'.seriesDone','全部完赛');
     await txt(h,'.agendaBar','未完赛 0');await count(h,'.fixture.done',2);

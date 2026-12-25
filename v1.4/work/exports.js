@@ -83,6 +83,7 @@ function download(blob,filename){
      valid(one(p.sex,sexNames)&&one(p.play,playNames)&&R.validRating(p,true)&&typeof p.insert==='boolean'&&['ready','away','gone'].includes(p.status)&&(!p.hidden||p.status==='gone'));
      for(const k of ['joined','finished','idle','wait','rests','games','singles','ms','streak','peak','prev'])valid(int(p[k]));
      valid(p.skips==null||int(p.skips));
+     valid(p.restNext==null||typeof p.restNext==='boolean');
      valid(int(p.last,-1,5)&&Number.isFinite(p.credit)&&Number.isFinite(p.timeCredit));
      if(p.hold)valid(p.hold.type==='clock'?int(p.hold.until):p.hold.type==='skip'&&int(p.hold.c,0,5)&&int(p.hold.after));
      if(p.rating===undefined)p.rating=null;
@@ -224,7 +225,7 @@ function download(blob,filename){
      live(s).forEach(g=>push(g,g.rnd,'比赛中'));
      const rounds=s.plan.length?s.plan:[{round:s.round,games:draft}];
      for(const r of rounds){
-       const off=people(s).filter(p=>!r.games.concat(live(s)).flatMap(ids).includes(p.id)).map(p=>p.name).join('、');
+       const off=benchNames(s.plan.length?r.games:r.games.concat(live(s))).join('、');
        r.games.forEach(g=>push(g,r.round,r.locked?'预排已锁定':'待开场',off))
      }
    }
@@ -239,7 +240,6 @@ function download(blob,filename){
      listBtn('csv:stats','export','球员统计表 · CSV','可用电子表格打开')+
      listBtn('backup','folder','活动备份 · JSON','可在另一台设备导入后继续')+listBtn('textBackup','paste','文本备份','文件下载受限时，复制完整的活动数据'))
  }
-let shareBlob=null,imageTitle='';
  function picture(type,index=0){
    const stats=type==='stats',future=type==='future';
    const caption=stats?'个人统计':future?'预排赛程':'现场对阵';
@@ -260,7 +260,7 @@ let shareBlob=null,imageTitle='';
          continue
        }
        for(const g of r.games.slice().sort((a,b)=>a.c-b.c))data.push({game:g});
-       const off=people(s).filter(p=>!r.games.flatMap(ids).includes(p.id)).map(p=>p.name);
+       const off=benchNames(r.games);
        let line='轮休   ';
        for(const entry of off){
          if((line+entry).length>28){data.push({line});line=''}
@@ -269,12 +269,23 @@ let shareBlob=null,imageTitle='';
        if(line)data.push({line:off.length?line:'本轮全员上场'})
      }
    }
-   const pages=[];
+   // Keep every round with its heading and bench when saving several images.
+   const blocks=[],pages=[];
    for(const row of data){
-     const size=row.game?130:78;
-     if(!pages.length||pages[pages.length-1].height+size>3200)pages.push({rows:[],height:0});
-     const p=pages[pages.length-1];p.height+=size;p.rows.push(row)
+     if(stats||row.title)blocks.push([]);
+     blocks[blocks.length-1].push(row)
    }
+   for(const block of blocks){
+     const size=block.reduce((n,row)=>n+(row.game?130:78),0);
+     let p=pages[pages.length-1];
+     if(!p||p.height+size>3200){
+       const repeat=stats&&pages.length;
+       p={rows:repeat?[data[0]]:[],height:repeat?78:0};
+       pages.push(p)
+     }
+     p.height+=size;p.rows.push(...block)
+   }
+   index=Math.min(index,pages.length-1);
    const cur=pages[index],canvas=document.createElement('canvas');
    canvas.width=1100;canvas.height=cur.height+310;
    const ctx=canvas.getContext('2d');
@@ -308,23 +319,29 @@ let shareBlob=null,imageTitle='';
      }
    }
    print('羽球轮转助手'+(pages.length>1?'　·　第 '+(index+1)+' / '+pages.length+' 张':''),55,y+42,23,'#638073');
-   imageTitle=s.title+'-'+caption+(pages.length>1?'-'+(index+1):'')+'.png';shareBlob=null;
+   const filename=s.title+'-'+caption+(pages.length>1?'-'+(index+1):'')+'.png';
    const buttonPrev=index>0?btn(`picture:${type}:${index-1}`,'上一张','','small'):'';
    const buttonNext=index<pages.length-1?btn(`picture:${type}:${index+1}`,'下一张','','small'):'';
    const dataUrl=canvas.toDataURL('image/png');
-   modal(caption,`<div class="stack"><small>可长按图片保存或点下方按钮下载。${pages.length>1?'共 '+pages.length+' 张，请逐张保存。':''}</small><img class="preview" alt="${caption}" src="${dataUrl}"></div>`,
+   modal(caption,`<div class="stack"><small>可长按图片保存或点下方按钮下载。${pages.length>1?'共 '+pages.length+' 张，请逐张保存。':''}</small><img class="preview" alt="${caption}" data-file="${esc(filename)}" src="${dataUrl}"></div>`,
      buttonPrev+buttonNext+(navigator.share?btn('shareImage','系统分享','share','small'):'')+btn('saveImage','保存图片','export','primary small'));
-   canvas.toBlob(b=>{if($('.preview')?.src===dataUrl)shareBlob=b},'image/png')
+ }
+ // Download and share the visible PNG, including the selected page.
+ function previewFile(){
+   const img=$('#modal img.preview');
+   if(!img?.src.startsWith('data:image/png;base64,'))throw Error('图片生成失败，请重新打开预览');
+   const bytes=Uint8Array.from(atob(img.src.split(',')[1]),c=>c.charCodeAt(0));
+   return {name:img.dataset.file,blob:new Blob([bytes],{type:'image/png'})}
  }
  function downloadImage(){
-   if(!shareBlob)throw Error('图片处理中，请稍后再试');
-   download(shareBlob,imageTitle)
+   const {blob,name}=previewFile();
+   download(blob,name)
  }
  async function shareImage(){
    try{
-     if(!shareBlob)throw Error();
-     const file=new File([shareBlob],imageTitle,{type:'image/png'});
+     const {blob,name}=previewFile();
+     const file=new File([blob],name,{type:blob.type});
      if(!navigator.canShare?.({files:[file]}))throw Error();
-     await navigator.share({title:imageTitle,files:[file]})
+     await navigator.share({title:name,files:[file]})
    }catch(e){if(e.name!=='AbortError')toast('当前浏览器不支持直接分享，请保存图片后发送。')}
  }
