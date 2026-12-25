@@ -1,0 +1,223 @@
+let pending=null;
+ function toast(msg){
+   clearTimeout(toastTimer);
+   if(dlg.open){$('#formError').textContent=msg;return}
+   $('#toast').textContent=msg;$('#toast').className='show';
+   toastTimer=setTimeout(()=>$('#toast').className='',3400)
+ }
+ function close(){dlg.close();pending=null;dlg.innerHTML=''}
+ function modal(title,body,footer='',wide=false){
+   dlg.style.width=wide?'min(690px, 97vw)':'';
+   dlg.innerHTML=`<div class="dialoghead"><h2 id="modalTitle">${esc(title)}</h2>${icon('close','关闭','close')}</div><div class="dialogbody">${body}</div><div id="formError" role="alert"></div>${footer?`<div class="dialogfoot">${footer}</div>`:''}`;
+   if(!dlg.open)dlg.showModal();
+   $('.dialogbody').scrollTop=0;
+ }
+ const cancel=()=>btn('close','取消');
+ const footer=(a,t,k='check')=>cancel()+btn(a,t,k,'primary');
+ function ask(t,body,ok,fn,danger=false){
+   modal(t,body,cancel()+btn('confirmed',ok,danger?'':'check',danger?'bad':'primary'));pending=fn
+ }
+ const listBtn=(a,iconId,title,sub)=>`<button data-act="${a}" class="listbtn">${ic(iconId)}<span class="grow"><b>${title}</b><small>${sub}</small></span>${ic('right')}</button>`;
+ const field=(t,html)=>`<label>${t}${html}</label>`;
+ const newName=()=>`${new Date().getMonth()+1}月${new Date().getDate()}日羽球局`;
+ function checkPlayers(values,existing=[]){
+   if(values.length+existing.length>20)throw Error('每个活动最多 20 名球员。请检查是否重复粘贴');
+   let all=new Set(existing.map(p=>p.name));
+   for(const p of values){
+     if(!p.name||p.name.length>16)throw Error('每位球员需填写 1～16 个字符的昵称');
+     if(all.has(p.name))throw Error(`“${p.name}”重复，请给同名球友加上区别`);
+     all.add(p.name)
+   }
+ }
+ function batchInput(){
+   return `<label>粘贴名单<textarea id="raw" rows="4" maxlength="20000" placeholder="陈明 男 3.5&#10;小夏 女 2.5&#10;阿杰&#10;小柯"></textarea></label>${rosterGuide()}`
+ }
+ function newDialog(kind){
+   if(kind==='batch'){modal('批量添加球员',`<div class="stack">${batchInput()}<div id="quickTip" class="minor muted"></div></div>`,footer('batchSave:batch','添加到名单'));return}
+   const t=getTpl(home.tid),cfg=configFor(t,0);
+   const n=home.custom?.count||t.count,fromHome=page==='home',choose=t.id!=='free'||!!home.custom;
+   modal('自定义活动',`<div class="stack">
+    ${field('活动名称',txt('newTitle',home.custom?.title||newName()))}
+    <div class="two newGroup">${field('人数',select('newCount',numbers(17,4,' 人'),n))}${field('场地',select('newCourts',numbers(6,1,' 片'),cfg.courts.length))}
+    ${field('玩法',select('newMode',{...(choose?{preset:home.custom?'已选玩法':t.label}:{}),d:'自由双打',s:'自由单打',a:'单双自动'},choose?'preset':'d'))}
+    ${field('比赛节奏',select('newFlow',modes,cfg.mode))}</div>
+    ${batchInput()}
+    <small>留空将按人数生成球友编号，填写名单时人数自动更新。</small>
+    <div id="quickTip"></div>
+    ${check('newInsert','默认接受临时单打（可逐人修改）',home.custom?.insert!==false)}
+    ${check('advancedNext','创建后先逐场设置规则和偏好',false)}</div>`,
+    (fromHome?btn('saveQuick','只保存设置'):cancel())+btn('batchSave:new','创建并预览','play','primary'));
+   if(fromHome)$('#raw').value=home.raw;
+   quickTip()
+ }
+ function proposedModes(n,num){
+   if(n===4&&num===1)return ['d'];
+   if(n===5&&num===1||n===10&&num===2)return Array(num).fill('d');
+   const max=Math.floor(n*3/4);
+   let best=[],score=-Infinity;
+   for(let d=0;d<=num;d++)for(let a=0;a+d<=num;a++){
+     const slots=4*d+2*a;
+     if(!slots||slots>max||4*d+3*a>n)continue;
+     const fit=(d+a)*100+slots*2-((slots*3>n*2)?2:0);
+     if(fit>score){score=fit;best=Array(d).fill('d').concat(Array(a).fill('s'))}
+   }
+   return best.length?best:['s']
+ }
+ function quickTip(){
+   if(!$('#quickTip'))return;
+   try{
+     const vals=parseBatch($('#raw').value);
+     if(!$('#newMode')){$('#quickTip').textContent=`本次识别 ${vals.length} 人`;return}
+     const n=vals.length||+$('#newCount').value,k=+$('#newCourts').value,m=$('#newMode').value;
+     $('#newCount').disabled=!!vals.length;
+     if(vals.length&&n>=4&&n<=20)$('#newCount').value=n;
+     if(n<4||n>20)throw Error('请输入 4～20 人的完整名单');
+     const rec=proposedModes(n,k),d=rec.filter(x=>x==='d').length;
+     const cfg=readQuickCfg(n,k,m,false),fake=R.create('预览',cfg);
+     (vals.length?vals:numbered(n)).forEach(p=>R.add(fake,p));
+     const message=R.loadAdvice(fake);
+     $('#quickTip').innerHTML=message?info(esc(message)+check('useRec',`改用 ${d} 片双打、${rec.length-d} 片单打${k>rec.length?'，其余暂关':''}`,false),'att'):`<small>${n} 人 · ${k} 片场　${esc(cfg.courts.map(cname).join(' / '))}</small>`;
+   }catch(e){$('#quickTip').textContent=e.message}
+ }
+ function editPlayer(id){
+   const p=byId(s,id)||{id:0,name:'',sex:'U',skill:0,play:'a',insert:true};
+   const busy=occupied(s).has(p.id);
+   modal(id?'编辑球员':'添加球员',`<div class="stack">${field('姓名或昵称',txt('pname',p.name,16,'例如 小林'))}
+    <div class="two">${field('性别',select('psex',sexNames,p.sex))}${field('参与意愿',select('pplay',playNames,p.play))}</div>
+    ${ratingFields(p)}
+    ${check('pinsert','接受临时插入单打',p.insert,p.play==='d'?'disabled':'')}
+    ${busy?info('修改项目偏好和性别只对之后的排场生效。'):''}
+    ${id&&!busy?`<div>${btn('deleteP:'+p.id,'移除球员','bin','small bad')}</div>`:''}</div>`,footer('saveP:'+p.id,id?'保存修改':'加入活动'));
+   showRating();if(!id)$('#pname').focus()
+ }
+ function person(id){
+   const p=byId(s,id),q=getStatus(p),busy=occupied(s).has(id);
+   const actions=busy?info('比赛结束后可安排休息或退场。换错球员可先撤销开场，再调整对阵。'):
+   p.status!=='ready'?listBtn('status:'+id+':resume','play',p.status==='away'?'回到候场':'重新加入','按在场球员的进度参与后续轮换'):
+   `<div>${q.type==='rest'?listBtn('status:'+id+':clear','play','提前结束休息','由组织者确认已恢复，解除本次连打保护'):''}
+   <div class="spread" style="padding:9px 10px"><label>休息分钟<input type="number" id="personalMin" min="1" max="120" value="${s.cfg.mins}" style="max-width:110px"></label>${btn('status:'+id+':clock',p.hold?'重新计时':'定时休息','cup','faint')}</div>
+   ${listBtn('status:'+id+':skip','timer','休息一局',`等 ${courtIds(s).includes(p.last)?p.last+1:courtIds(s)[0]+1} 号场接下来的完整一局结束`)}
+   ${listBtn('status:'+id+':queue','players','进入候场','不清零连打次数，到达上限仍需轮休')}
+   ${listBtn('status:'+id+':away','pause','暂时离开','暂不参与排场，保留个人记录')}
+   ${listBtn('status:'+id+':gone','flag','提前退场','本次不再安排，保留历史比赛')}</div>`;
+   modal(p.name,`<div class="stack"><div class="row">${avatar(p)}<div class="grow"><b>${playNames[p.play]}</b><br><small>${sexNames[p.sex]} · ${esc(ratingLabel(p,true))}</small></div>${tag(q.label,q.cl)}</div>
+   <div class="two">${metric('已打场次',p.games)}${metric('连续上场',p.streak)}</div>${actions}
+   ${busy?'':link('deleteP:'+id,'移除球员','bin','subtleDelete')}</div>`,btn('edit:'+id,'编辑信息','edit')+btn('close','完成','','primary'))
+ }
+ function rulesDialog(){
+   const list=s.players.filter(p=>p.status!=='gone'&&p.play!=='s');
+   modal('搭档限制',`<div class="stack">
+   <p>固定搭档只能一起组队，禁止搭档不能组队，优先搭档在公平轮转的基础上优先考虑。只影响双打。</p>
+   ${list.length>=2?`<div class="two">${field('球员一',select('ra',pNameList(list),list[0].id))}${field('球员二',select('rb',pNameList(list),list[1].id))}</div>
+   ${field('关系',select('rule',rNames,'wish'))}${btn('addRule','添加或更新限制','add','faint')}`:info('至少需要两名愿意打双打的球员。')}
+   ${Object.entries(s.rules).map(([k,v])=>`<div class="spread line"><div class="grow wraptext">${esc(k.split('-').map(id=>name(id)).join(' / '))}</div>${tag(rNames[v])}${icon('delRule:'+k,'移除限制','bin')}</div>`).join('')||'<small>当前没有特殊搭档限制</small>'}</div>`,btn('close','完成','check','primary'))
+ }
+function swapDialog(c,i=-1){
+   let games=i<0?draft:s.plan[i].games;
+   const game=games.find(x=>x.c===c),co=s.cfg.courts[c];
+   if(i<0&&s.plan[0]?.locked)return toast('本轮已锁定，请先在赛程页解锁');
+   const single=game?game.teams[0].length===1:co.mode==='s';
+   const curr=game?ids(game):[];
+   const list=Object.fromEntries(people(s).map(p=>[p.id,p.name+(i<0&&occupied(s).has(p.id)?'（比赛中）':i<0&&R.blocked(s,p,extra)?'（休息中）':games.some(g=>g.c!==c&&ids(g).includes(p.id))?'（其他场）':'')]));
+   const pick=(side,j,idx)=>`<label id="f${side}${j}">${side} 队球员 ${j+1}${select('m'+side+j,{'':'选择球员',...list},curr[idx]||'')}</label>`;
+   modal((i>=0?'第 '+s.plan[i].round+' 轮 · ':'')+(c+1)+' 号场调整对阵',`<div class="stack">
+   ${field('项目',select('manualType',co.mode==='s'?{s:'单打'}:{d:'双打',s:co.mode==='d'?'临时插入单打':'单打'},single?'s':'d'))}
+   <div class="two"><div class="stack">${pick('A',0,0)}${pick('A',1,single?8:1)}</div><div class="stack">${pick('B',0,single?1:2)}${pick('B',1,single?9:3)}</div></div>
+   <small>可直接调换两人位置。跨场换人时，会把被替换的球员补到对方场地，保存时检查所有对阵。</small>
+   ${game&&games.length>1?btn(`omit:${i}:${c}`,'本轮暂时空出该场','minus','small'):''}</div>`,footer(`swapSave:${i}:${c}`,'保存对阵'));
+   toggleMatch()
+ }
+ function toggleMatch(){
+   for(const t of ['A','B'])$('#f'+t+'1').classList.toggle('hide',$('#manualType').value==='s')
+ }
+ function scoreFields(labels,score){
+   const part=i=>`<div class="stack center"><div class="bold wraptext">${esc(labels[i])}</div><input aria-label="${i?'B':'A'} 队得分" id="score${i}" type="number" inputmode="numeric" min="0" max="999" placeholder="—" value="${score?.[i]??''}"><div class="row">${btn('point:'+i+':-1','−')}${btn('point:'+i+':1','＋','','faint')}</div></div>`;
+   return `<div class="two scoreEntry">${part(0)}${part(1)}</div>`
+ }
+ function scoreDialog(g,mode){
+   const editing=mode==='hist',ending=mode==='finish';
+   modal((g.c+1)+' 号场 · '+(ending?'结束本场':'比赛比分'),`<div class="stack">
+   ${scoreFields(g.teams.map(t=>team(t)),g.score)}<p>双方都留空即可跳过比分。只有已结束且填写比分的比赛计入胜负。</p>
+   ${link('resetScore','清除比分','undo')}${!editing&&s.cfg.mode==='free'?info('本场结束后重新排人，其他场地继续比赛。'):''}</div>`,
+   cancel()+(!ending&&!editing?btn('finishScore:'+g.c,'保存并结束','check','faint'):'')+btn(editing?'histSave:'+g.serial:ending?'finishScore:'+g.c:'saveScore:'+g.c,ending?'确认结束':'保存比分',ending?'check':'save','primary'))
+ }
+ function getScore(){
+   const sv=[$('#score0'),$('#score1')];
+   if(sv.every(e=>!e.value&&!e.validity.badInput))return null;
+   if(sv.some(e=>!e.value||!e.checkValidity()||!Number.isInteger(+e.value)))throw Error('两队请都填写 0～999 的整数，或全部留空');
+   return sv.map(e=>+e.value)
+ }
+ function launchDialog(games,go){
+   const bench=people(s).filter(p=>!games.concat(live(s)).flatMap(ids).includes(p.id));
+   const inserted=games.some(x=>x.insert);
+   if(!extra&&!inserted)return go();
+   ask(extra?'确认放宽连打上限':'确认本次插入单打',
+   `<div class="stack">${info(extra?'只对本次开场放宽自动连打限制，球员主动申请的休息仍然有效。':'下局恢复原场地设置。只有接受临时单打的球员会被安排。','att')}
+   ${games.map(g=>matchrow(g)).join('')}<p>本次轮休　${bench.map(p=>esc(p.name)).join('、')||'无'}</p></div>`,'确认开场',go)
+ }
+ function courtMenu(c){
+   const active=s.running[c],free=!active&&!s.wave&&!s.clock&&!R.shortage(s);
+   const g=draft.find(x=>x.c===c);
+   modal((c+1)+' 号场 · '+cname(s.cfg.courts[c]),
+   `<div>${active?listBtn('score:'+c,'score','记录比分','支持输入分数或逐分累加')+listBtn('end:'+c,'end','结束本场','结算时长并更新轮休情况'):''}
+   ${free?listBtn('swap:'+c,'swap','手动排场','指定两队球员或插入单打'):''}
+   ${free&&s.cfg.courts[c].mode==='d'&&!s.plan.length?listBtn('insert:'+c,'user',g?.insert?'改回双打':'临时插入单打','仅影响本次对阵，开场时确认'):''}
+   ${!active?listBtn('court:'+c,'settings','场地设置','修改项目、组合或临时关闭场地'):''}
+   ${listBtn('preview:'+c,'schedule','预览下一场','按预计结束时间安排，开场前会再次检查')}</div>`)
+ }
+ function liveMore(){
+   const courts=courtIds(s),c=courts[0],only=courts.length===1,free=!live(s).length&&!R.shortage(s);
+   const insert=only&&free&&!s.clock&&s.cfg.courts[c].mode==='d'&&!s.plan.length;
+   const g=draft.find(x=>x.c===c);
+   modal('现场操作',`<div class="toolset">
+     ${listBtn('big','board','大字展示','放大球员与场地，适合投屏')}
+     ${listBtn('exportMenu','share','导出与分享','对阵图片、赛程表和数据备份')}
+     ${free&&!s.clock?listBtn('restAll','cup','集体短休','按分钟休息，到时自动恢复'):''}
+     ${insert?listBtn('insert:'+c,'user',g?.insert?'改回双打':'临时插入单打','仅本次更换，开场前确认'):''}
+     ${only&&free?listBtn('court:'+c,'live','场地设置','调整项目与允许的组合'):''}
+     ${listBtn('saveTpl','star','存为模板','保留这套规则，可选记住球员')}
+    ${!hasRunning()?listBtn('home','add','新建活动','返回名单首页，保留当前记录'):''}
+    </div>`)
+ }
+ function library(){
+   const current=hasActivity();
+   modal('我的活动',`<div class="stack">
+   ${current?`<div class="line currentItem"><div class="spread"><b class="wraptext">${esc(s.title)}</b>${tag('当前活动')}</div>
+     <div class="spread"><small>${date(s.created)} · ${R.roster(s).length} 人 · 已打 ${s.history.length} 场</small>${hasRunning()?tag('比赛中'):link('delCurrent','删除当前','bin','subtleDelete')}</div>
+     <div class="actions mt">${page==='home'?btn('nav:live','继续活动','play','small primary'):''}${btn('backup','备份当前','export','small')}${link('textBackup','文本备份')}</div></div>`:''}
+   <div class="actions">${!hasRunning()?btn('home','新建活动','add','primary small'):''}${btn('import','导入备份','import','small')}${link('textImport','粘贴备份')}</div>
+   <div><div class="spread mb"><h3>历史活动 · ${archive.length}</h3>${archive.length?link('clearArchive','清空历史','bin','subtleDelete'):''}</div>
+   ${archive.map((a,i)=>`<div class="spread line archivedItem"><div class="grow"><b class="wraptext">${esc(a.title)}</b><br><small>${date(a.created)} · ${R.roster(a).length} 人 · 已打 ${a.history.length} 场</small></div>${btn('openArchive:'+i,'打开','','small')}${btn('delArchive:'+i,'删除','','small bad','aria-label="删除历史活动 '+esc(a.title)+'"')}</div>`).join('')||'<small>暂无历史活动。新建活动后，上一场会出现在这里。</small>'}</div>
+        ${current||archive.length||templates.length?`<details class="guide"><summary>换设备 · 备份全部资料</summary><div><p>${Number(current)+archive.length} 个活动和 ${templates.length} 个自存模板。包括名单、设置和已记录的比分，不含首页未提交的名单。</p>
+      <div class="actions mt">${btn('collection','全部备份','export','primary small')}${link('collection:text','文本备份')}</div>
+      <small>在新浏览器里点「导入备份」或「粘贴备份」即可恢复。备份含个人信息，请妥善保管。</small></div></details>`:''}
+${info('资料仅保存在此浏览器。换设备、浏览器或文件位置前，请先备份。')}</div>`)
+ }
+ function offlineCopy(){
+   if(location.protocol==='file:')return '';
+   return `<a class="btn primary" id="offlineCopy" href="${esc(location.pathname)}" download="BRT-v1.3.html">${ic('export')}下载离线版</a>`
+ }
+ function wechatHelp(){
+   modal('微信进房与协作',`<div class="stack">
+     <h3>收到邀请</h3><p>点微信群里的邀请链接，或在首页选「加入房间」，粘贴房间码。微信若限制打开，可复制完整链接到手机浏览器。</p>
+     <h3>发起比赛</h3><p>生成对阵后，在「现场」点「共享房间 → 创建房间」。把邀请链接发到群里，球友各用自己的流量或无线网就能查看实时对阵。</p>
+     <h3>让球友一起操作</h3><p>默认只读。房主在邀请页点「一键开放协作」，所有持链接的球友都可以直接修改比赛和活动设置。只想让场边帮忙记分，可点「仅记比分」。点「收回权限」立即恢复只读。</p>
+     <p>比赛时请把房主页面留在前台。手机锁屏或微信切到后台可能暂停同步，回到页面后会重新连接。</p>
+     <a href="${Rooms.site}" class="btn faint">在线完整版</a>
+     ${offlineCopy()}
+   </div>`,btn('close','知道了','','primary'))
+ }
+ function help(){
+   modal('使用帮助',`<div class="stack">
+    ${offlineCopy()}
+    ${listBtn('wechat','share','微信里怎么进房？','共享赛程、球友权限和离线版')}
+    <h3>快速开始</h3><p>粘贴 4～20 人的名单，选玩法，再点「生成对阵」。可导入 TXT、CSV 名单或旧版 JSON 备份。点左上角标志回到首页。</p>
+    <h3>找对阵与完赛</h3><p>「赛程」可切换当前和全部对阵。进行中点「标记完赛」即可结算。忘记开场可补记完赛，不计时长。点「已完赛」可跳到历史补分，点「当前」返回正在打的轮次。</p>
+    <h3>下次照着打</h3><p>「设置 → 存为模板」保存场地、轮转规则和偏好。勾选记住名单后，回到首页点「一键复用」即可开新局。</p>
+    <h3>轮转和休息</h3><p>统一轮次等全部场地结束后换人，各场独立则结束一场补一场。点人名可申请休息、暂离或退场。候场保留连打次数，真正轮空或休满时间后清零。临时改单打需开场时确认。</p>
+    <h3>匹配和评级</h3><p>先满足资格和休息要求，再优先安排打得少、等得久的球友。中羽支持 1～10 级和一位小数。闪动选 L0.5～L7、L8 或 L9，运动员按称号录入。不同体系混用时，请为非中羽球友填写本局参考分，未填按平均水平匹配。</p>
+    ${flashHelp()}
+    <h3>整理名单</h3><p>在「球员」点名字或铅笔可移除一人。页面底部可清空名单，已结束的比赛和统计会保留。满 4 人后可继续排场。误删可立即点「撤销移除」。</p>
+    <h3>记录与备份</h3><p>在「我的活动」可单独删除当前活动、删除一条历史或清空全部历史。只想清除比分和赛程时，选「设置 → 活动管理 → 清空比赛记录」。换设备、移动文件或删除前，请先在「我的活动」备份全部资料。</p>
+    <small>羽毛球多人转排场工具　v1.3 · 离线排场与在线协作</small></div>`,btn('close','知道了','check','primary'))
+ }

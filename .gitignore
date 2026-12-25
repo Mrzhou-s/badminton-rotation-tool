@@ -26,5 +26,6 @@ v1.1/work/*.json
 !v1.1/work/baseline.json
 v1.2/work/*.json
 v1.2.1/work/*.json
+v1.3/work/*.json
 v1.1/outputs/*.png
 v1.1/outputs/界面预览/
