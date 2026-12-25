@@ -1,0 +1,12 @@
+{
+  "trials": 360,
+  "attempts": 4680,
+  "actual": 4196,
+  "matches": 8660,
+  "moves": 844,
+  "over": 0,
+  "dupes": 0,
+  "failed": 0,
+  "peakMs": 14,
+  "elapsed": 5.223
+}
