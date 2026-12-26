@@ -6,9 +6,9 @@ const {versions,file,stage,source}=require('./build.cjs');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url'),assert=require('node:assert/strict');
 const base='https://mrzhou-s.github.io/badminton-rotation-tool/';
 const publicSite=process.argv.includes('--public'),out=path.resolve(stage,'../views');
-const all=['1.5.1','1.4','1.5-beta',...versions.map(v=>v[0])];
-const storage={'1.0':'yuqiu.rotate.v1','1.1':'yuqiu.rotate.v1.1','1.4':'yuqiu.rotate.v1.2','1.5-beta':'yuqiu.rotate.v1.5-beta','1.5.1':'yuqiu.rotate.v1.5.1'};
-const relative=v=>(v==='1.5.1'||v==='1.4'||v==='1.5-beta'?'':'versions/')+file(v);
+const all=['1.5.2','1.5.1','1.4','1.5-beta',...versions.map(v=>v[0])];
+const storage={'1.5.2':'yuqiu.rotate.v1.5.2','1.0':'yuqiu.rotate.v1','1.1':'yuqiu.rotate.v1.1','1.4':'yuqiu.rotate.v1.2','1.5-beta':'yuqiu.rotate.v1.5-beta','1.5.1':'yuqiu.rotate.v1.5.1'};
+const relative=v=>(versions.some(([id])=>id===v)?'versions/':'')+file(v);
 const key=v=>storage[v]||'brt.archive.'+v+'.activity';
 const act=(p,k)=>p.locator('[data-act="'+k+'"]:visible').first().click();
 const goto=async(p,url)=>{
@@ -50,7 +50,7 @@ async function run(){
       if([320,390,1280].includes(width))await p.screenshot({path:path.join(out,'selector'+width+'.png'),fullPage:true})
     }
     await p.setViewportSize({width:390,height:844});
-    console.log('PASS 8 个版本入口与 6 种页面宽度');
+    console.log('PASS 9 个版本入口与 6 种页面宽度');
     const saved={};
     for(const v of all){
       await p.locator('[data-version="'+v+'"]').click();
@@ -82,14 +82,14 @@ async function run(){
     }
     console.log('PASS 打开原始 1.2、1.2.1 和 1.3 离线文件，点击在线完整版进入选择页，再回各原版');
     const guest=await init();
-    for(const [entry,dest] of [['','1.4'],['1.2','1.2'],['1.2.1','1.2.1'],['1.3','1.3'],['','1.5-beta'],['1.2','1.5-beta'],['','1.5.1'],['1.2','1.5.1']]){
-      const tail='?test=route#room='+(dest==='1.5.1'?'B51-':dest==='1.5-beta'?'B5-':'')+'TEST';
+    for(const [entry,dest] of [['','1.4'],['1.2','1.2'],['1.2.1','1.2.1'],['1.3','1.3'],['','1.5-beta'],['1.2','1.5-beta'],['','1.5.1'],['1.2','1.5.1'],['','1.5.2'],['1.2','1.5.2']]){
+      const tail='?test=route#room='+(dest==='1.5.2'?'B52-':dest==='1.5.1'?'B51-':dest==='1.5-beta'?'B5-':'')+'TEST';
       await goto(guest,base+(entry?file(entry):'')+tail);
       await guest.waitForURL(base+relative(dest)+tail);
       await guest.locator('#guestStatus').waitFor({state:'attached'});
       assert.equal(await guest.locator('[data-version]').count(),0)
     }
-    console.log('PASS 8 条邀请路径直达、保留参数与片段，不把房间码放入地址查询');
+    console.log('PASS 10 条邀请路径直达、保留参数与片段，不把房间码放入地址查询');
     const noscript=await init(false);await goto(noscript,base+file('1.2'));
     assert.equal(await noscript.locator('a[data-version]').count(),all.length);
     await noscript.locator('a[data-version="1.5-beta"]').click();await noscript.waitForURL(base+relative('1.5-beta'));

@@ -2,21 +2,23 @@
 
 每次活动可开 1～6 片场地，单打、双打可以同时进行。单机排场只需一个 HTML。房间支持不同网络的球友一起报名和记分。
 
-**[选择版本](https://mrzhou-s.github.io/badminton-rotation-tool/)**　·　[发到微信群的版本选择二维码](v1.5.1/outputs/BRT-版本选择.png)
+**[选择版本](https://mrzhou-s.github.io/badminton-rotation-tool/)**　·　[发到微信群的版本选择二维码](v1.5.2/outputs/BRT-版本选择.png)
 
 | 适合的活动 | 在线使用 | 下载单文件 | 使用说明 |
 |---|---|---|---|
-| 4～40 人，昵称开局、免评级动态匹配 | [1.5.1](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.5.1.html) | [BRT-v1.5.1.html](https://github.com/Mrzhou-s/badminton-rotation-tool/releases/download/v1.5.1/BRT-v1.5.1.html) | [图文说明](v1.5.1/outputs/使用说明.md) · [二维码](v1.5.1/outputs/BRT-v1.5.1-微信入口.png) |
+| 4～40 人，混双轮搭、免评级动态匹配 | [1.5.2](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.5.2.html) | [BRT-v1.5.2.html](https://github.com/Mrzhou-s/badminton-rotation-tool/releases/download/v1.5.2/BRT-v1.5.2.html) | [图文说明](v1.5.2/outputs/使用说明.md) · [二维码](v1.5.2/outputs/BRT-v1.5.2-微信入口.png) |
 | 4～20 人，日常约球、多人共管 | [1.4 稳定版](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.4.html) | [BRT-v1.4.html](https://github.com/Mrzhou-s/badminton-rotation-tool/releases/download/v1.4/BRT-v1.4.html) | [图文说明](v1.4/outputs/使用说明.md) · [二维码](v1.4/outputs/BRT-v1.4-微信入口.png) |
 | 4～40 人，六场双打、单打循环、智能匹配 | [1.5 Beta 公开测试](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.5-beta.html) | [BRT-v1.5-beta.html](https://github.com/Mrzhou-s/badminton-rotation-tool/releases/download/v1.5-beta/BRT-v1.5-beta.html) | [图文说明](v1.5-beta/outputs/使用说明.md) · [二维码](v1.5-beta/outputs/BRT-v1.5-beta-微信入口.png) |
 
-**1.5.1 日常约球**　输入昵称就能生成对阵。默认忽略评级，先随机轮搭，完赛后参考搭档、对手和本次赛果。可以只选胜方，或留空直接结束。没有赛果时按社交轮转排场。需要开局就参考评级时，可选「均衡对抗」。
+**1.5.2 六人混双**　3 男 3 女选「全部模板 → 6 人转 · 仅混双」，匹配方式选「社交轮转」。名单稳定、按场次、单片场且没有额外限制时，每 9 轮九种搭档各出现两次，20 轮后每对搭 4 或 5 次。高级设置中的滑块直接对应百分比，四项合计 100%。
 
-[免评级算法说明](v1.5.1/outputs/智能匹配算法说明.md)　·　[新旧对比与模拟数据](v1.5.1/outputs/新旧算法对比报告.md)　·　[测试与限制](v1.5.1/outputs/测试结果与已知限制.md)
+**日常约球**　输入昵称就能生成对阵。默认忽略评级，先随机轮搭，完赛后参考搭档、对手和本次赛果。可以只选胜方，或留空直接结束。没有赛果时按社交轮转排场。需要开局就参考评级时，可选「均衡对抗」。
 
-<img src="v1.5.1/outputs/昵称开局.png" width="245" alt="粘贴昵称开局"> <img src="v1.5.1/outputs/仅记胜负.png" width="265" alt="可只选胜方"> <img src="v1.5.1/outputs/动态匹配中.png" width="265" alt="记赛果后动态调整">
+[匹配算法说明](v1.5.2/outputs/智能匹配算法说明.md)　·　[混双对比与模拟数据](v1.5.2/outputs/新旧算法对比报告.md)　·　[测试与限制](v1.5.2/outputs/测试结果与已知限制.md)
 
-**大场约球**　打开 1.5.1，粘贴 36～40 人名单，确认「自由双打 · 6 片场」，点「生成对阵」。每轮 24 人上场，12～16 人轮休。名单稳定、资格相同且按场次统一轮转时，36 人每 3 轮每人打 2 场，40 人每 5 轮每人打 3 场。也可以在「全部模板」选六场双打，先开空房让球友自己报名。
+<img src="v1.5.2/outputs/昵称开局.png" width="245" alt="粘贴昵称开局"> <img src="v1.5.2/outputs/仅记胜负.png" width="265" alt="可只选胜方"> <img src="v1.5.2/outputs/动态匹配中.png" width="265" alt="记赛果后动态调整">
+
+**大场约球**　打开 1.5.2，粘贴 36～40 人名单，确认「自由双打 · 6 片场」，点「生成对阵」。每轮 24 人上场，12～16 人轮休。名单稳定、资格相同且按场次统一轮转时，36 人每 3 轮每人打 2 场，40 人每 5 轮每人打 3 场。也可以在「全部模板」选六场双打，先开空房让球友自己报名。
 
 [1.5 Beta 智能匹配说明](v1.5-beta/outputs/智能匹配算法说明.md)　·　[新旧算法对比](v1.5-beta/outputs/新旧算法对比报告.md)　·　[Beta 测试与限制](v1.5-beta/outputs/测试结果与已知限制.md)　·　[1.4 测试与限制](v1.4/outputs/测试与限制.md)
 
@@ -43,12 +45,13 @@
 
 ## 版本
 
-从 1.2、1.2.1、1.3 的旧文件点击「在线完整版」或扫描原入口二维码，会先看到版本选择和「打开原版本」。普通房间邀请会直接打开对应版本。1.4、1.5 Beta 和 1.5.1 的专属地址均可直接收藏。1.5 Beta 邀请码以 `B5-` 开头，1.5.1 以 `B51-` 开头，各版本的房间请用原邀请进入。
+从 1.2、1.2.1、1.3 的旧文件点击「在线完整版」或扫描原入口二维码，会先看到版本选择和「打开原版本」。普通房间邀请会直接打开对应版本。1.4、1.5 Beta、1.5.1 和 1.5.2 的专属地址均可直接收藏。1.5 Beta 邀请码以 `B5-` 开头，1.5.1 以 `B51-` 开头，1.5.2 以 `B52-` 开头，各版本的房间请用原邀请进入。
 
-各版本的在线存档分开保存。以前从旧链接跳到 1.4 时创建的活动，请在原浏览器的 [1.4](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.4.html) 查看。1.5.1 可以手动导入 1.4 或 1.5 Beta 的活动、模板、全部资料副本。换设备或清浏览数据前先导出备份。
+各版本的在线存档分开保存。以前从旧链接跳到 1.4 时创建的活动，请在原浏览器的 [1.4](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.4.html) 查看。1.5.2 可以手动导入 1.4、1.5 Beta 或 1.5.1 的活动、模板和全部资料副本。已有预排可到「赛程 → 全部对阵」重新生成，已打场次和锁定轮次保留。换设备或清浏览数据前先导出备份。
 
 | 目录 | 在线版 | 主要内容 |
 | --- | --- | --- |
+| [v1.5.2](v1.5.2/) | [打开](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.5.2.html) | 优化混双搭档次数，滑块与百分比同步，支持旧版备份 |
 | [v1.5.1](v1.5.1/) | [打开](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.5.1.html) | 日常约球免评级、按本场赛果调整、支持仅记胜方，保留 40 人和在线共管 |
 | [v1.5-beta](v1.5-beta/) | [公开测试](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.5-beta.html) | 最多 40 人、六场双打、全循环单打、智能匹配、独立报名共管房 |
 | [v1.4](v1.4/) | [稳定版](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.4.html) | 主办方管理与球友共管、空房报名、本人状态、预约轮休 |
@@ -64,12 +67,13 @@
 
 ## 本地构建
 
-以下命令从仓库根目录开始，使用 Node.js 24 验证。排场测试会读取 1.4 引擎作为对照。构建选择页时只读取各版本成品，写入 `v1.5.1/work/output/site/`，不会改动原版文件或自动发布。
+以下命令从仓库根目录开始，使用 Node.js 24 验证。排场测试会读取 1.4、1.5 Beta 和 1.5.1 引擎作为对照。构建选择页时只读取各版本成品，写入 `v1.5.2/work/output/site/`，不会改动原版文件或自动发布。
 
 ```sh
-cd v1.5.1/work
+cd v1.5.2/work
 npm ci --prefix tools/pack --ignore-scripts
 node build.js
+node mixed-test.cjs
 node learning-test.cjs
 node beta-test.cjs
 node large-test.cjs
@@ -81,8 +85,9 @@ node ../../site/build.cjs
 
 ```sh
 npm install --no-save --no-package-lock playwright-core@1.56.1
-cd v1.5.1/work
+cd v1.5.2/work
 node ui-test.cjs
+node rotation-ui-test.cjs
 node ../../site/smoke.cjs
 node sync-test.cjs
 node friends-test.cjs
@@ -91,7 +96,7 @@ node collaboration-test.cjs
 node roster-room-test.cjs --crowd
 ```
 
-`node ../../site/smoke.cjs --public` 检查线上版本选择和旧入口。`friends-test.cjs`、`roster-room-test.cjs` 和 `collaboration-test.cjs` 可以追加 `--public` 和 1.5.1 的 HTTPS 地址，使用真实中继。`node rooms-test.cjs` 及 `node wire-test.cjs` 也会联网。1.4 的 `upgrade-test.cjs` 针对过去自动升级的站点，当前入口以 `site/smoke.cjs` 为准。
+`node ../../site/smoke.cjs --public` 检查线上版本选择和旧入口。`friends-test.cjs`、`roster-room-test.cjs` 和 `collaboration-test.cjs` 可以追加 `--public` 和 1.5.2 的 HTTPS 地址，使用真实中继。`node rooms-test.cjs` 及 `node wire-test.cjs` 也会联网。1.4 的 `upgrade-test.cjs` 针对过去自动升级的站点，当前入口以 `site/smoke.cjs` 为准。
 
 自建站点时请把对应构建脚本 `build.js` 中的 `site` 改为自己的 HTTPS 地址并重新生成单文件，核对房间邀请链接和站点路径。
 
