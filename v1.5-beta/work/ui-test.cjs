@@ -296,6 +296,22 @@ async function portable(){
    fs.unlinkSync(target);fs.rmdirSync(dir)
  }
 }
+async function checkFactorTitle(){
+ const head=p.locator('#factors>summary');
+ for(const expanded of [false,true]){
+   if(expanded)await sel('pref','custom');
+   const box=await head.evaluate(el=>{
+     const row=el.getBoundingClientRect(),range=document.createRange();
+     range.selectNodeContents(el);
+     const text=range.getBoundingClientRect();
+     return {open:el.parentElement.open,height:row.height,left:text.left-row.left,
+       right:parseFloat(getComputedStyle(el).paddingRight),top:text.top-row.top,bottom:row.bottom-text.bottom}
+   });
+   assert.equal(box.open,expanded);
+   assert(box.height>=44&&box.left>=12&&box.right>=12&&Math.min(box.top,box.bottom)>=6
+     &&Math.abs(box.top-box.bottom)<=3,'高级匹配设置标题间距 '+JSON.stringify(box))
+ }
+}
 async function layouts(){
  let tests=0;
  for(const width of [320,360,390,430,768,1024,1440]){
@@ -304,7 +320,7 @@ async function layouts(){
    for(const page of ['players','schedule','settings','stats']){
      await click('nav:'+page);
      if(page==='schedule')await click('scheduleView:all');
-     if(page==='settings')await sel('pref','custom');
+     if(page==='settings')await checkFactorTitle();
      if(page==='stats'){await p.locator('#analysis summary').click();await p.locator('#analysisBody .comparison').first().waitFor();await visible('试排不会修改活动')}
      await overflow(page);tests++;
      if(width===360&&page==='settings')await snap('advanced')
