@@ -1,0 +1,100 @@
+'use strict';
+// Use actual archived applications in isolated browser storage. Only the
+// published run reads Pages. No room is created and no participant data leaves.
+const {chromium}=require('playwright-core');
+const {versions,file,stage,source}=require('./build.cjs');
+const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url'),assert=require('node:assert/strict');
+const base='https://mrzhou-s.github.io/badminton-rotation-tool/';
+const publicSite=process.argv.includes('--public'),out=path.resolve(stage,'../views');
+const all=['1.4','1.5-beta',...versions.map(v=>v[0])];
+const storage={'1.0':'yuqiu.rotate.v1','1.1':'yuqiu.rotate.v1.1','1.4':'yuqiu.rotate.v1.2','1.5-beta':'yuqiu.rotate.v1.5-beta'};
+const relative=v=>(v==='1.4'||v==='1.5-beta'?'':'versions/')+file(v);
+const key=v=>storage[v]||'brt.archive.'+v+'.activity';
+const act=(p,k)=>p.locator('[data-act="'+k+'"]:visible').first().click();
+const goto=async(p,url)=>{
+  for(let i=0;i<3;i++){
+    try{
+      const r=await p.goto(url,{waitUntil:'domcontentloaded',timeout:26000});
+      if(!r||r.ok())return;
+      if(i===2)throw Error('HTTP '+r.status());
+    }catch(e){if(i===2)throw e}
+  }
+};
+async function run(){
+  fs.mkdirSync(out,{recursive:true});
+  const browser=await chromium.launch({channel:'msedge',headless:true});
+  const errors=[];
+  async function init(script=true){
+    const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'zh-CN',
+      javaScriptEnabled:script,userAgent:'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 MicroMessenger/8.0'});
+    await ctx.routeWebSocket(/^wss:/,ws=>ws.close());
+    if(!publicSite)await ctx.route(base+'**',route=>{
+      const name=new URL(route.request().url()).pathname.replace('/badminton-rotation-tool/','')||'index.html';
+      const target=path.resolve(stage,name);
+      if(!target.startsWith(stage+path.sep)||!fs.existsSync(target))return route.abort();
+      return route.fulfill({path:target,contentType:'text/html; charset=utf-8'})
+    });
+    const p=await ctx.newPage();p.setDefaultTimeout(publicSite?21000:4800);
+    p.on('pageerror',e=>errors.push([new URL(p.url()).pathname,e.message]));
+    return p
+  }
+  try{
+    const p=await init(),check=async()=>{
+      await p.locator('[data-version="1.4"]').waitFor();
+      assert.equal(await p.locator('[data-version]').count(),all.length);
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+    };
+    await goto(p,base);await check();
+    for(const width of [320,360,390,430,768,1280]){
+      await p.setViewportSize({width,height:width>500?940:844});await check();
+      if([320,390,1280].includes(width))await p.screenshot({path:path.join(out,'selector'+width+'.png'),fullPage:true})
+    }
+    await p.setViewportSize({width:390,height:844});
+    console.log('PASS 7 个版本入口与 6 种页面宽度');
+    const saved={};
+    for(const v of all){
+      await p.locator('[data-version="'+v+'"]').click();
+      await p.waitForURL(base+relative(v));assert((await p.title()).endsWith(v.replace('-beta',' Beta')),await p.title());
+      if(v!=='1.0'){
+        await p.fill('#homeNames','版本甲、版本乙、版本丙、版本丁、版本戊、版本己');
+        await act(p,'fromHome')
+      }
+      await p.locator('.athlete:visible').first().waitFor();
+      if(v==='1.0'&&!await p.evaluate(k=>!!localStorage.getItem(k),key(v)))await act(p,'startAll');
+      const stores=await p.evaluate(()=>Object.fromEntries(Object.keys(localStorage).map(k=>[k,localStorage.getItem(k)])));
+      assert(stores[key(v)],'Version '+v+' did not save');
+      for(const k of Object.keys(saved))assert.equal(stores[k]===saved[k],true,'A different version changed '+k);
+      saved[key(v)]=stores[key(v)];
+      await p.reload();await p.locator('.athlete:visible').first().waitFor();
+      console.log('PASS '+v+' 点击进入、排场、存档隔离与刷新');
+      await goto(p,base)
+    }
+    for(const v of ['1.2','1.2.1','1.3']){
+      await goto(p,pathToFileURL(source(v)).href);
+      await act(p,'help');await act(p,'wechat');
+      const anchor=p.locator('a:visible').filter({hasText:'在线完整版'}).first();
+      assert.equal(await anchor.getAttribute('href'),base+file(v));
+      await anchor.click();await check();
+      assert.equal(await p.locator('.from').getAttribute('href'),relative(v));
+      if(v==='1.2')await p.screenshot({path:path.join(out,'from12.png'),fullPage:true});
+      await p.locator('.from').click();await p.waitForURL(base+relative(v));
+      await p.locator('.athlete:visible').first().waitFor()
+    }
+    console.log('PASS 打开原始 1.2、1.2.1 和 1.3 离线文件，点击在线完整版进入选择页，再回各原版');
+    const guest=await init();
+    for(const [entry,dest] of [['','1.4'],['1.2','1.2'],['1.2.1','1.2.1'],['1.3','1.3'],['','1.5-beta'],['1.2','1.5-beta']]){
+      const tail='?test=route#room='+(dest==='1.5-beta'?'B5-':'')+'TEST';
+      await goto(guest,base+(entry?file(entry):'')+tail);
+      await guest.waitForURL(base+relative(dest)+tail);
+      await guest.locator('#guestStatus').waitFor({state:'attached'});
+      assert.equal(await guest.locator('[data-version]').count(),0)
+    }
+    console.log('PASS 6 条邀请路径直达、保留参数与片段，不把房间码放入地址查询');
+    const noscript=await init(false);await goto(noscript,base+file('1.2'));
+    assert.equal(await noscript.locator('a[data-version]').count(),7);
+    await noscript.locator('a[data-version="1.5-beta"]').click();await noscript.waitForURL(base+relative('1.5-beta'));
+    assert.deepEqual(errors,[]);
+    console.log('PASS 禁用脚本仍可选版本，浏览器无页面异常')
+  }finally{await browser.close()}
+}
+run().catch(e=>{console.error(e.stack);process.exitCode=1})

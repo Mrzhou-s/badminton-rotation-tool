@@ -1,0 +1,51 @@
+/* Embedded browser fallbacks. Keep this below the main styles. */
+#boot{background:white;border-radius:16px}#boot summary{background:#e1f3ea;color:#09563d}
+#boot:not(.failed) #bootTips{margin-top:14px}
+#boot th,#boot td{text-align:center;padding:8px 5px}
+dialog{max-width:100vw;background:#fff}
+@supports not (width:min(12px,14px)){
+  main,#banner,.hd{width:94%;max-width:1320px}
+  .home main,.home #banner{max-width:780px}
+  dialog{width:94vw;max-width:530px}
+  #toast{max-width:90vw;width:auto}
+  .roster,.big .courts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .athlete b{font-size:17px}.big .athlete b{font-size:24px}
+  .home main{padding-top:26px}
+  @media(max-width:740px){.roster,.big .courts{grid-template-columns:minmax(0,1fr)}}
+  @media(max-width:560px){dialog{width:100%}.athlete b{font-size:16px}}
+}
+@supports not (inset:0){.lines,body.overlay:before{left:0;top:0;bottom:0;right:0}}
+@supports not (aspect-ratio:2/1){
+  .field{height:216px}.one .field{height:315px}
+  @media(max-width:600px){.one .field,.field{height:190px}}
+}
+@supports not (display:grid){
+  .homeForm,.stack,.dashboard,.courts,.two,.roster,.person,.summary,.subgrid,.templateBox,label,#homeCards{display:block}
+  .homeForm>*,.stack>*,.dashboard>*,.courts>*,.two>*,.roster>*,.person>*,.summary>*,.subgrid>*,label>*{margin-bottom:9px}
+  .presetTile{width:100%;display:block;margin:4px 0}
+  .presetTile>span,.presetTile>b{display:inline-block;margin-right:10px}
+  .genRow button{min-height:42px}
+}
+.no-flex-gap .row>*+*,.no-flex-gap .tools>*+*,.no-flex-gap .actions>*+*,.no-flex-gap .brand>.logo,.no-flex-gap .listbtn>.ic,.no-flex-gap .tag>.ic{margin-right:5px}
+.no-flex-gap .row>.ic:first-child,.no-flex-gap .info>.ic,.no-flex-gap .qgroup .avatar,.no-flex-gap .quickSettings>.ic:first-child,.no-flex-gap .tplLine .tplPic,.no-flex-gap .athlete b:before{margin-right:6px}
+.no-flex-gap .tools,.no-flex-gap .btn,.no-flex-gap .link,.no-flex-gap .row{gap:0}
+.no-flex-gap .cardActions>.btn+.btn{margin-left:9px}
+.no-flex-gap .stack{grid-gap:13px}.no-flex-gap #homeCards{grid-gap:8px}
+.no-flex-gap .presetTile{grid-gap:6px}
+.no-flex-gap .templateBox,.no-flex-gap .homeBottom{margin-top:14px}
+.no-flex-gap .two,.no-flex-gap .roster,.no-flex-gap .courts,.no-flex-gap .dashboard{grid-gap:11px}
+@media(max-width:380px){.no-flex-gap .topbar .tools .btn{padding:8px}.no-flex-gap .topbar .tools>.ico{min-width:30px}}
+@supports not (height:100dvh){dialog{max-height:91vh}}
+@media(max-height:735px) and (min-width:641px){
+  .home main{padding-top:19px}.homeForm{padding-top:18px;padding-bottom:20px;gap:12px}
+  .welcomeHead{min-height:114px;padding-block:19px}.welcomeHead h1{font-size:27px}
+  #homeNames{height:100px;min-height:84px}
+  .presetTile{padding-block:11px;gap:5px}
+  .homeBottom{padding-top:13px}
+}
+
+#mobile[hidden]{display:none!important}
+.no-flex-gap .quickQueue,.no-flex-gap .version,.no-flex-gap .soon>span,.no-flex-gap .qt .ic+span,.no-flex-gap .presetTile>span .ic+span{margin-left:6px}
+.no-flex-gap .qt .ic,.no-flex-gap .presetTile>span .ic,.no-flex-gap .courtNo>.ic,.no-flex-gap .timer>.ic,.no-flex-gap .queue h3>.ic{margin-right:5px}
+.no-flex-gap .btn>.ic,.no-flex-gap .link>.ic{margin-right:4px}
+.no-flex-gap .dialogfoot .btn+.btn{margin-left:7px}
