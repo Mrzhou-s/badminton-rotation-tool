@@ -3,7 +3,7 @@
 // version archives and writes to an isolated staging directory.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
-const stage=path.join(root,'v1.5-beta/work/output/site');
+const stage=path.join(root,'v1.5.1/work/output/site');
 const file=v=>'BRT-v'+v+'.html';
 const versions=[
   ['1.3','赛程协作','切换当前和全部对阵，房主可开放记分与管理。'],
@@ -43,11 +43,11 @@ function build(){
     fs.writeFileSync(path.join(stage,'versions',file(v)),archived(v));
     if(v.startsWith('1.2')||v==='1.3')fs.writeFileSync(path.join(stage,file(v)),landing(v))
   }
-  for(const v of ['1.4','1.5-beta'])fs.copyFileSync(source(v),path.join(stage,file(v)));
+  for(const v of ['1.4','1.5-beta','1.5.1'])fs.copyFileSync(source(v),path.join(stage,file(v)));
   fs.writeFileSync(path.join(stage,'index.html'),landing(''));
   fs.copyFileSync(path.join(root,'LICENSE'),path.join(stage,'LICENSE'));
   fs.writeFileSync(path.join(stage,'.nojekyll'),'');
-  console.log('Built version selector, 3 legacy entrances and 7 apps.')
+  console.log('Built version selector, 3 legacy entrances and 8 apps.')
 }
 if(require.main===module)build();
 module.exports={versions,file,root,stage,source,build};
