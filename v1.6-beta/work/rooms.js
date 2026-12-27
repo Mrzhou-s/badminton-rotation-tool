@@ -372,9 +372,13 @@ const Rooms = (() => {
     const validGame = g => g && number(g.number) && g.number <= 6 &&
       Form.validScore(g.score);
     const validSides = a => Array.isArray(a) && (a.length === 0 || teams(a));
+    const legacy=data?.standings?.[0]?.sex==null;
     const rank=r=>r&&text(r.name)&&[r.games,r.w,r.l,r.d,r.only,r.full,r.rank].every(number)&&
-      Number.isSafeInteger(r.net)&&typeof r.incomplete==='boolean';
-    return data && number(data.endedAt)&&Array.isArray(data.standings)&&data.standings.length<=500&&data.standings.every(rank)&&text(data.title) && number(data.round) && number(data.pause) && number(data.sentAt) &&
+      Number.isSafeInteger(r.net)&&typeof r.incomplete==='boolean'&&
+      (legacy?r.sex==null&&r.ms==null&&r.singles==null:
+        ['M','F','U'].includes(r.sex)&&number(r.ms)&&number(r.singles)&&r.singles<=r.games);
+    return data && number(data.endedAt)&&Array.isArray(data.standings)&&data.standings.length<=500&&data.standings.every(rank)&&
+      text(data.title) && number(data.round) && number(data.pause) && number(data.sentAt) &&
       Array.isArray(data.courts) && data.courts.length <= 6 &&
       data.courts.every(c => validGame(c) && validSides(c.teams) && validSides(c.next) &&
         text(c.mode) && text(c.status) && number(c.start) && number(c.gameNumber)) &&

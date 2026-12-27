@@ -237,9 +237,9 @@ function download(blob,filename){
    if(kind==='stats'){
      const stat=statData(),ranking=new Map(Results.standings(s).map(r=>[r.id,r]));
      data=stat.rows.map((row,i)=>{
-       if(!i)return [...row,'性别','原始评级','本局参考分','参与意愿','接受临时单打','名单状态','名次','净胜分','完整比分场次','仅胜负场次','排名说明'];
+       if(!i)return [...row,'性别','原始评级','本局参考分','参与意愿','接受临时单打','名单状态','排名组别','组内名次','胜场','净胜分','完整比分场次','仅胜负场次','排名说明'];
        const p=stat.pool[i-1],r=ranking.get(p.id);
-       return [...row,sexNames[p.sex],ratingLabel(p),p.rating&&p.skill||'',playNames[p.play],p.insert?'是':'否',p.hidden?'已移除':'在名单',r.rank||'',r.full?r.net:'',r.full,r.only,r.incomplete?'同胜场组比分未全':r.rank?'':'未排名']
+       return [...row,sexNames[p.sex],ratingLabel(p),p.rating&&p.skill||'',playNames[p.play],p.insert?'是':'否',p.hidden?'已移除':'在名单',Results.labels[r.sex],r.rank||'',r.rank?r.w:'',r.full?r.net:'',r.full,r.only,r.incomplete?'本组同胜场比分未全，暂并列':r.rank?'':'未排名']
      });
    }
    else{
@@ -261,10 +261,10 @@ function download(blob,filename){
  function exportDialog(){
    modal('导出与分享',(s.endedAt?'':listBtn('picture:live','image','现场对阵图','保存球场与候场名单，方便发到微信群'))+
      (s.endedAt&&!s.plan.length?'':listBtn('picture:future','schedule','预排赛程图','包含预排比赛及轮休名单'))+
-     (s.history.some(g=>g.score)?listBtn('picture:rank','stats',s.endedAt?'最终排名图':'实时排名图','按胜场和净胜分排序，可发到群里'):'')+
+     (s.history.some(g=>g.score)?listBtn('picture:rank','stats',s.endedAt?'最终排名图':'实时排名图','按性别分组，含单双打场次和上场时间'):'')+
      listBtn('picture:stats','stats','活动统计图','个人场次、时长、搭档与胜负')+
      listBtn('csv:games','export','完整赛程表 · CSV','含历史、场上、预排对阵与比分')+
-     listBtn('csv:stats','export','球员统计表 · CSV','包含名次、胜场和净胜分')+
+     listBtn('csv:stats','export','球员统计表 · CSV','包含组内名次、胜场、净胜分和出场统计')+
      listBtn('backup','folder','活动备份 · JSON','可在另一台设备导入后继续')+listBtn('textBackup','paste','文本备份','文件下载受限时，复制完整的活动数据'))
  }
  function picture(type,index=0){
@@ -275,11 +275,13 @@ function download(blob,filename){
    if(rank){
      const rows=Results.standings(s);
      countLabel=rows.filter(r=>r.rank).length+' 人有赛果';
-     data.push({line:'姓名',cols:['名次','胜场','净胜分','胜 / 负 / 平','已打','比分情况'],title:true});
-     for(const r of rows){
-       const net=r.full?(r.net>0?'+':'')+r.net:'—';
-       const note=r.only?'仅胜负 '+r.only:r.incomplete?'暂并列':!r.rank?'未排名':r.full<r.games?'部分未记':'完整';
-       data.push({line:r.name,cols:[r.rank||'—',r.rank?r.w:'—',net,r.w+' / '+r.l+' / '+r.d,r.games,note]})
+     for(const group of Results.grouped(rows)){
+       data.push({line:group.label,cols:['名次','胜场','净胜分','单打','双打','总场次','上场时间','胜 / 负 / 平'],title:true});
+       for(const r of group.rows){
+         const net=r.full?(r.net>0?'+':'')+r.net:'—';
+         const note=r.only?'仅记胜负 '+r.only+' 场':r.incomplete?'暂并列':!r.rank?'未排名':r.full<r.games?'部分未记':'';
+         data.push({line:r.name,note,cols:[r.rank||'—',r.rank?r.w:'—',net,r.singles,r.games-r.singles,r.games,duration(r.ms),r.w+' / '+r.l+' / '+r.d]})
+       }
      }
    }else if(stats){
      data.push({line:'姓名',cols:['已打','单打','双打','上场时间','搭档','胜 / 负 / 平'],title:true});
@@ -305,18 +307,23 @@ function download(blob,filename){
        if(line)data.push({line:off.length?line:'本轮全员上场'})
      }
    }
-   // Keep every round with its heading and bench when saving several images.
+   // Keep each fixture block together. Tables repeat their current group
+   // heading on a new page, never leaving a heading alone at the bottom.
    const blocks=[],pages=[];
    for(const row of data){
-     if(stats||row.title)blocks.push([]);
+     if(row.title||stats)blocks.push([]);
      blocks[blocks.length-1].push(row)
    }
+   const limit=rank?22*78:3200;
+   let heading;
    for(const block of blocks){
      const size=block.reduce((n,row)=>n+(row.game?130:78),0);
+     const title=stats&&block[0].title;
+     if(title)heading=block[0];
      let p=pages[pages.length-1];
-     if(!p||p.height+size>3200){
-       const repeat=stats&&pages.length;
-       p={rows:repeat?[data[0]]:[],height:repeat?78:0};
+     if(!p||p.height+size+(title?78:0)>limit){
+       const repeat=stats&&!title;
+       p={rows:repeat?[heading]:[],height:repeat?78:0};
        pages.push(p)
      }
      p.height+=size;p.rows.push(...block)
@@ -336,6 +343,8 @@ function download(blob,filename){
    for(let i=0;i<4;i++){ctx.beginPath();ctx.arc(1020,-28,128+i*44,0,Math.PI*2);ctx.stroke()}
    rect(55,51,11,44,'#ff8a46');print(s.title,88,74,47,'white',915,true);
    print(`${caption}　·　${date(s.endedAt||Date.now())}　·　${countLabel}`,55,148,27,'#cbf4df');
+   const colX=rank?[270,348,439,530,604,693,819,977]:[285,400,515,669,817,960];
+   const colWidth=rank?[68,68,94,66,66,88,144,144]:[98,98,98,148,90,162];
    let y=224;
    for(const r of cur.rows){
      if(r.game){
@@ -349,12 +358,13 @@ function download(blob,filename){
        y+=130
      }else{
        rect(36,y,1028,74,r.title?'#d5f2e5':'#fff');
-       print(r.line,66,y+39,r.title?29:26,r.title?'#08613f':'#27483d',r.cols?167:950,!!r.title);
-       if(r.cols)r.cols.forEach((v,i)=>print(v,[285,400,515,669,817,960][i],y+39,25,'#14382c',[98,98,98,148,90,162][i],!!r.title,'center'));
+       print(r.line,66,y+(r.note?24:39),r.title?29:26,r.title?'#08613f':'#27483d',r.cols?167:950,!!r.title);
+       if(r.note)print(r.note,66,y+55,19,'#914808',167);
+       if(r.cols)r.cols.forEach((v,i)=>print(v,colX[i],y+39,25,'#14382c',colWidth[i],!!r.title,'center'));
        y+=78
      }
    }
-   print('羽球轮转助手'+(rank?'　·　同胜场按净胜分排名，有人仅记胜负时该组暂并列。':'')+(pages.length>1?'　·　第 '+(index+1)+' / '+pages.length+' 张':''),55,y+42,23,'#638073');
+   print('羽球轮转助手'+(rank?'　·　各组依次比胜场、净胜分、总场次、总上场时间，均从高到低。':'')+(pages.length>1?'　·　第 '+(index+1)+' / '+pages.length+' 张':''),55,y+42,23,'#638073');
    const filename=s.title+'-'+caption+(pages.length>1?'-'+(index+1):'')+'.png';
    const buttonPrev=index>0?btn(`picture:${type}:${index-1}`,'上一张','','small'):'';
    const buttonNext=index<pages.length-1?btn(`picture:${type}:${index+1}`,'下一张','','small'):'';

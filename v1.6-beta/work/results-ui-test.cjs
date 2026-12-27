@@ -4,6 +4,7 @@ const fs=require('node:fs'),path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const assert=require('node:assert/strict');
 const {init,by,tap,txt,visible,absent,closed,count,score,errors,output,url}=require('./collaboration-test.cjs');
+const R=require('./engine');
 const storage='yuqiu.rotate.v1.6-beta',weights=[25,25,50,0];
 const data=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),storage);
 const state=async p=>(await data(p)).current;
@@ -51,8 +52,10 @@ async function setWeights(p,check){
   }
   await tap(p,'saveSettings');await visible(p,'startAll')
 }
-async function play(p,a=21,b=15){
-  await tap(p,'startAll');await tap(p,'endAll');
+async function play(p,a=21,b=15,finishAt){
+  await tap(p,'startAll');
+  if(finishAt)await p.clock.setFixedTime(finishAt);
+  await tap(p,'endAll');
   if(a==='win')await tap(p,'winner:1');else if(a!==null)await score(p,a,b);
   await tap(p,'finishScore:0');await closed(p)
 }
@@ -95,7 +98,7 @@ async function local(b){
   const pic=await download(p,'saveImage');assert.equal(pic.subarray(1,4).toString(),'PNG');
   fs.writeFileSync(output+'/ranking-export.png',pic);await tap(p,'close');
   await tap(p,'exportMenu');const csv=(await download(p,'csv:stats')).toString('utf8');
-  assert.ok(csv.includes('"名次","净胜分"')&&csv.includes('"-6"')&&csv.includes('"6"'));
+  assert.ok(csv.includes('"排名组别","组内名次","胜场","净胜分"')&&csv.includes('"-6"')&&csv.includes('"6"'));
   if(!await by(p,'backup').count())await tap(p,'exportMenu');
   const backup=await download(p,'backup');
   const q=await init(b);await q.goto(url);await load(q,backup);await visible(q,'resumeActivity');
@@ -145,7 +148,9 @@ async function migration(b){
 }
 async function room(b,mode){
   const h=await init(b),a=await init(b,360),open=mode==='open';
-  await h.goto(url);await tap(h,'trial');
+  const fixture=JSON.parse(fs.readFileSync('../outputs/BRT-v1.6-beta-七人试排.json'));
+  fixture.activity.cfg.pref='even';
+  await h.goto(url);await load(h,Buffer.from(JSON.stringify(fixture)));await visible(h,'startAll');
   // Longer than the recent-games window of the compact spectator view.
   for(let i=1;i<=6;i++)await play(h,21,10+i);
   await tap(h,'roomHost');await h.check('input[name=signupMode][value='+mode+']');
@@ -161,9 +166,10 @@ async function room(b,mode){
     await tap(a,'nav:stats');await tap(a,'statsTab:rank')
   }else{await visible(a,'roomRank');await tap(a,'roomRank')}
   const totals=async (p,expected)=>p.waitForFunction(n=>[...document.querySelectorAll('.standing strong')].reduce((sum,q)=>sum+Number(q.textContent),0)===n,expected);
-  await totals(a,12);await play(h,21,17);await totals(a,14);
+  await totals(a,12);await groupedSeven(a);await play(h,21,17);await totals(a,14);
   await end(h);await txt(a,'.rankings','最终排名');await absent(a,'resumeActivity');await absent(a,'startAll');
   const read=p=>p.locator('.standing').allTextContents();
+  await groupedSeven(a);await groupedSeven(h);
   assert.deepEqual(await read(a),await read(h));
   await snap(a,mode+'-final','.rankings');
   await h.reload();await visible(h,'resumeActivity');
@@ -175,8 +181,17 @@ async function room(b,mode){
   await absent(h,'roomHost');await txt(a,'.rankings','最终排名');
   await h.context().close();await a.context().close();console.log('PASS',mode,'entire standings and live update, read-only results, refresh, resume, stop')
 }
+async function groupedSeven(p){
+  for(const [sex,n] of [['M',5],['F',2]]){
+    const q='.rankGroup[data-sex="'+sex+'"] ';
+    await count(p,q+'.standing',n);await count(p,q+'.rankMeta',n);
+    assert.equal(await p.locator(q+'.standing').first().getAttribute('data-place'),'1')
+  }
+}
 async function sample(b){
   const p=await init(b,390);await p.goto(url);
+  let stamp=Date.now();
+  await p.clock.setFixedTime(stamp);
   const file=fs.readFileSync('../outputs/BRT-v1.6-beta-七人试排.json');
   await load(p,file);await visible(p,'startAll');
   const first=await state(p);assert.equal(first.plan.length,18);
@@ -186,36 +201,107 @@ async function sample(b){
   await tap(p,'nav:live');
   for(let j=0;j<18;j++){
     const points=[[21,19],[16,21],[21,14],[21,11],[18,21]][j%5];
-    await play(p,...points);
+    stamp+=(9*60+(j*89)%320)*1000;
+    await play(p,...points,stamp);
     const s=await state(p);assert.equal(s.history.length,j+1);
     const n=s.players.map(q=>q.games);assert.ok(Math.max(...n)-Math.min(...n)<=1);
     assert.ok(s.players.every(q=>q.peak<=3));
     if(j===6)assert.ok(n.every(q=>q===4));
     if(j===12){
-      await tap(p,'nav:stats');await tap(p,'statsTab:rank');await snap(p,'seven-ranks','.statsPanel');
+      await tap(p,'nav:stats');await tap(p,'statsTab:rank');await groupedSeven(p);await snap(p,'seven-ranks','.statsPanel');
       await tap(p,'nav:live')
     }
   }
   await end(p);await snap(p,'seven-final');const s=await state(p);
   assert.deepEqual(s.players.map(q=>q.games).sort((a,b)=>a-b),[10,10,10,10,10,11,11]);
-  await count(p,'.standing',7);
+  await count(p,'.standing',7);await groupedSeven(p);
+  const meta=await p.locator('.standing').evaluateAll(els=>els.map(el=>[el.querySelector('b').textContent,el.querySelector('.rankMeta').innerText]));
+  for(const [name,str] of meta){
+    const r=s.players.find(x=>x.name===name);
+    const hhmmss=new Date(r.ms).toISOString().slice(11,19).replace(/^0/,'');
+    assert.ok(str.includes('单打 0')&&str.includes('双打 '+r.games)&&str.includes('上场 '+hhmmss),str)
+  }
+  assert.equal(s.players.reduce((n,r)=>n+r.ms,0),s.history.reduce((n,g)=>n+4*(g.end-g.start),0));
   const report=await p.locator('.standing').evaluateAll(r=>r.map(el=>[...el.querySelectorAll('summary>*')].map(v=>v.textContent)));
   assert.equal(report.reduce((n,row)=>n+Number(row[3]),0),0);
   assert.equal(report.reduce((n,row)=>n+Number(row[2]),0),36);
   await tap(p,'exportMenu');await tap(p,'picture:rank');const pic=await download(p,'saveImage');
   fs.writeFileSync(output+'/seven-ranking.png',pic);await tap(p,'close');
+  await tap(p,'exportMenu');const csv=(await download(p,'csv:stats')).toString('utf8');
+  assert.equal(csv.match(/"男子组"/g).length,5);assert.equal(csv.match(/"女子组"/g).length,2);
   await tap(p,'home');await tap(p,'trial');await tap(p,'confirmed');
   await tap(p,'library');await tap(p,'openArchive:0');await visible(p,'resumeActivity');
   assert.equal((await state(p)).endedAt,s.endedAt);await tap(p,'resumeActivity');await tap(p,'confirmed');
   assert.equal((await state(p)).history.length,18);
   await p.context().close();console.log('PASS seven-person example, 18 games, ranked totals, export, archive and resume')
 }
+// Use actual start/finish events in a local backup to check mixed disciplines,
+// a late gender edit, and the table heading used by a long export.
+async function groupsAndPages(b){
+  const p=await init(b,320);
+  const cfg=R.defaults();cfg.pref='social';cfg.courts=[R.court(),R.court('s')];
+  let at=Date.now()-5*3600000;
+  const s=R.create('分组排名测试',cfg,at);
+  for(let i=1;i<=40;i++)R.add(s,{name:'球友'+i,sex:i===1?'U':i<=10?'M':'F'},at);
+  const finish=(c,teams,ms,score)=>{
+    assert.equal(R.begin(s,[{c,teams}],at),'');
+    at+=ms;R.finish(s,c,at,score);at+=60000
+  };
+  for(let i=1;i<=40;i+=4)finish(0,[[i,i+1],[i+2,i+3]],600000,[21,15]);
+  finish(1,[[1],[11]],375000,[21,18]);
+  finish(1,[[2],[12]],395000,[21,18]);
+  finish(1,[[5],[13]],220000,[21,18]);
+  finish(1,[[6],[14]],390000,[21,18]);
+  finish(1,[[5],[15]],170000,null);
+  const backup=Buffer.from(JSON.stringify({format:'羽球轮转助手-1.6-beta',saved:at,activity:s}));
+  await p.goto(url);await load(p,backup);await visible(p,'startAll');
+  const stats=async()=>{await tap(p,'nav:stats');await tap(p,'statsTab:rank');await count(p,'.standing',40)};
+  await stats();await count(p,'.rankGroup',3);
+  await txt(p,'.rankGroup[data-sex=U]','球友1');await txt(p,'.rankGroup[data-sex=U]','16:15');
+  await tap(p,'nav:players');await tap(p,'edit:1');await p.selectOption('#psex','M');await tap(p,'saveP:1');await closed(p);
+  await stats();await count(p,'.rankGroup',2);await count(p,'.rankGroup[data-sex=M] .standing',10);
+  const lead=p.locator('.rankGroup[data-sex=M] .standing');
+  assert.deepEqual((await lead.locator('b').allTextContents()).slice(0,4),['球友5','球友2','球友6','球友1']);
+  assert.deepEqual(await lead.evaluateAll(arr=>arr.slice(0,4).map(el=>el.dataset.place)),['1','2','3','4']);
+  await txt(p,'.rankGroup[data-sex=M]','16:15');
+  await txt(p,'.rankGroup[data-sex=M] .standing:first-of-type .rankMeta','单打 2');
+  await txt(p,'.rankGroup[data-sex=M] .standing:first-of-type .rankMeta','双打 1');
+  await txt(p,'.rankGroup[data-sex=M] .standing:first-of-type .rankMeta','共 3 场');
+  for(const width of [320,360,390,430,840,1280]){
+    await p.setViewportSize({width,height:844});
+    const ok=await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&
+      [...document.querySelectorAll('.rankLine,.rankMeta,.rankGroup')].every(e=>e.scrollWidth<=e.clientWidth+1));
+    assert.ok(ok,'ranking width '+width)
+  }
+  await p.setViewportSize({width:360,height:844});
+  await snap(p,'rank-tiebreaks','.rankGroup[data-sex=M]');
+  await tap(p,'exportMenu');const csv=(await download(p,'csv:stats')).toString('utf8');
+  assert.ok(csv.includes('"球友1","2","1","1","16:15"'));
+  assert.match(csv,/"球友1",[^\n]+"男子组","4","2","9"/);
+  await p.evaluate(()=>{
+    const print=CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText=function(value,...args){
+      if(this.canvas.width===1100)window.printed.push(value);
+      return print.call(this,value,...args)
+    };window.printed=[]
+  });
+  await tap(p,'exportMenu');await tap(p,'picture:rank');await visible(p,'picture:rank:1');
+  const words=()=>p.evaluate(()=>window.printed.splice(0));
+  const first=await words();assert.ok(first.includes('男子组')&&first.includes('女子组')&&first.includes('16:15'));
+  await tap(p,'picture:rank:1');await visible(p,'picture:rank:0');const second=await words();
+  assert.ok(second.includes('女子组')&&!second.includes('男子组'));
+  const names=first.concat(second).filter(v=>/^球友\d+$/.test(v));
+  assert.equal(names.length,40);assert.equal(new Set(names).size,40);
+  fs.writeFileSync(output+'/rank-page2.png',await download(p,'saveImage'));
+  await p.context().close();console.log('PASS 40 players, grouping after edit, same-score games before time, six widths, CSV and paginated PNG')
+}
 async function main(){
   fs.mkdirSync(output,{recursive:true});
   const b=await chromium.launch({channel:'msedge',headless:true});
   try{
+    if(process.argv.includes('--groups')){await groupsAndPages(b);assert.deepEqual(errors,[]);return}
     if(process.argv.includes('--sample')){await sample(b);assert.deepEqual(errors,[]);return}
-    if(!process.argv.includes('--public')&&!process.argv.includes('--rooms')){await local(b);await manualResume(b);await migration(b);await sample(b)}
+    if(!process.argv.includes('--public')&&!process.argv.includes('--rooms')){await local(b);await manualResume(b);await migration(b);await sample(b);await groupsAndPages(b)}
     if(!process.argv.includes('--local'))for(const mode of ['host','open'])await room(b,mode);
     assert.deepEqual(errors,[])
   }catch(e){

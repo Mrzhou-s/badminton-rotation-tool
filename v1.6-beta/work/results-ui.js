@@ -1,21 +1,35 @@
 function rankings(rows,ended=false){
-  const ranked=rows.filter(r=>r.rank);
+  const ranked=rows.filter(r=>r.rank),groups=Results.grouped(rows);
   const line=r=>{
     const delta=r.full?(r.net>0?'+':'')+r.net:'—';
     const detail='已打 '+r.games+' 场 · '+r.w+' 胜 '+r.l+' 负 '+r.d+' 平';
+    const note=r.only?'比分未全':!r.rank?'未排名':'';
+    const meta=r.ms==null?'':`<span class="rankMeta">
+      <span>单打 ${r.singles}　双打 ${r.games-r.singles}　共 ${r.games} 场</span>
+      <span>上场 ${duration(r.ms)}</span></span>`;
     return `<details class="standing" data-place="${r.rank}">
       <summary class="rankLine"><span class="rankNo">${r.rank||'—'}</span>
-      <b>${esc(r.name)}${r.only?'<small>比分未全</small>':''}</b>
-      <strong>${r.rank?r.w:'—'}</strong><span class="${r.net>0?'positive':''}">${delta}</span></summary>
+      <b>${esc(r.name)}${note?'<small>'+note+'</small>':''}</b>
+      <strong>${r.rank?r.w:'—'}</strong><span class="${r.net>0?'positive':''}">${delta}</span>${meta}</summary>
       <div class="rankDetail">${detail}<br>完整比分 ${r.full} 场 · 仅记胜负 ${r.only} 场 · 未记赛果 ${r.games-r.full-r.only} 场</div></details>`
   };
-  const waiting=rows.filter(r=>!r.rank);
+  const group=({sex,label,rows})=>{
+    const idle=rows.filter(r=>!r.games);
+    return `<section class="rankGroup" data-sex="${sex}">
+      <div class="rankLine rankHead"><span>名次</span><b>${label} <span>${rows.length} 人</span></b><span>胜场</span><span>净胜分</span></div>
+      ${rows.filter(r=>r.games).map(line).join('')}
+      ${idle.length?`<div class="rankDetail">未上场　${idle.map(r=>esc(r.name)).join('、')}</div>`:''}
+    </section>`
+  };
+  const note=groups[0]?.sex==='legacy'?'房主使用了旧版，房主更新页面后可查看分组和用时。':
+    '组内先比胜场，再比净胜分。同分时先比总场次，场次多的在前。场次也相同，上场时间长的在前。四项相同则并列。'+
+    (ranked.some(r=>r.incomplete)?'本组同胜场中有人仅记胜负时，暂时并列。':'')+
+    (!ended&&groups.some(g=>g.sex==='U')?'补填性别后自动归组，战绩保留。':'');
   return `<div class="rankings">
-    <div class="spread rankTitle"><h3>${ended?'最终排名':'实时排名'}</h3><small>${ranked.length} 人有赛果</small></div>
-    ${ranked.length?`<div class="rankLine rankHead"><span>名次</span><span>球员</span><span>胜场</span><span>净胜分</span></div>${ranked.map(line).join('')}`:
-       '<div class="rankEmpty">完赛后填入比分或选择胜方，即可查看排名。</div>'}
-    ${waiting.length?`<div class="rankDetail">未排名　${waiting.map(r=>esc(r.name)).join('、')}</div>`:''}
-    <p class="rankNote">按胜场、净胜分依次排名。点名字看战绩。${ranked.some(r=>r.incomplete)?'同胜场中有人仅记胜负时，暂时并列。净胜分只累计已填比分。':''}</p>
+    <div class="spread rankTitle"><h3>${ended?'最终排名':'实时排名'}</h3><small>${ranked.length} 人有赛果${rows.some(r=>r.games)?' · 点名字看详情':''}</small></div>
+    ${!ranked.length?`<div class="rankEmpty">${ended?'没有已记赛果。恢复活动后可以补分。':'完赛后填入比分或选择胜方，即可查看排名。'}</div>`:''}
+    <div class="rankGroups">${groups.map(group).join('')}</div>
+    <p class="rankNote">${note}</p>
   </div>`
 }
 function settleActivity(resume){

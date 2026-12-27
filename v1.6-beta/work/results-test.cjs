@@ -28,3 +28,44 @@ Results.resume(s,start+600000);assert.equal(q.finished,start-300+600000);assert.
 assert.equal(s.clock,start+720000);assert.equal(q.hold.until,start+630000);
 assert.equal(JSON.stringify(s.history),frozen);assert.throws(()=>Results.resume(s,t));
 console.log('PASS 双打与单打、净胜分、仅胜负与并列、改分、无比分、平局、退场、恢复时钟、重复保护');
+
+// Wins, net points, all appearances, then accumulated time in whole seconds.
+// More singles alone do not break a tie.
+const tour=R.create('分组同分',R.defaults(),t);
+for(const [i,sex] of [...'MMMMMMFFFUU'].entries())R.add(tour,{name:String(i+1),sex},t);
+const addGame=(a,b,score,ms)=>tour.history.push({teams:[a,b],score,start:t,end:t+ms});
+addGame([1,7],[9,10],[21,18],100999);
+addGame([2],[10],[21,18],90450);
+addGame([2],[10],null,9850);
+addGame([3],[10],[21,18],101000);
+addGame([4],[10],[21,17],1000);
+addGame([5],[10],[21,20],1000);
+addGame([5],[10],[21,20],1000);
+addGame([6],[10],[21,18],100002);
+addGame([8],[10],[21,17],1000);
+tour.history.push({teams:[[1],[2]],score:[21,0],start:t,end:t+500000,projected:true});
+const groupRanks=sex=>Results.standings(tour).filter(r=>r.sex===sex).map(r=>[r.id,r.rank]);
+const find=id=>Results.standings(tour).find(r=>r.id===id);
+const men=[[5,1],[4,2],[2,3],[3,4],[1,5],[6,5]];
+assert.deepEqual(groupRanks('M'),men);
+assert.deepEqual(groupRanks('F'),[[8,1],[7,2],[9,3]]);
+assert.deepEqual(groupRanks('U'),[[10,1],[11,0]]);
+assert.equal(find(2).ms,100300);assert.equal(find(2).singles,2);
+assert.equal(find(1).games,1);assert.equal(find(1).singles,0);
+assert.equal(find(7).net,3);assert.equal(find(7).ms,100999);
+assert.equal(find(2).rank,3); // more appearances than 3, despite playing less time
+assert.equal(find(3).rank,4); // same appearances as 1 and 6, one second longer
+addGame([7],[9],{winner:1},380000);
+assert.ok(find(8).incomplete&&find(7).rank===find(8).rank);
+assert.deepEqual(groupRanks('M'),men);assert.ok(!find(1).incomplete);
+tour.history.at(-1).score=[17,21];
+assert.equal(find(7).rank,3);assert.ok(!find(8).incomplete);
+tour.history.pop();
+tour.players[0].sex='U';assert.equal(find(1).rank,1);assert.equal(find(10).rank,2);
+tour.players[0].sex='M';tour.players[0].status='gone';tour.players[0].games=1;tour.players[0].hidden=true;
+assert.deepEqual(groupRanks('M'),men);
+Results.end(tour,t+500000);const before=Results.standings(tour);
+Results.resume(tour,t+600000);assert.deepEqual(Results.standings(tour),before);
+assert.equal(Results.grouped([{name:'旧房主'}])[0].sex,'legacy');
+assert.equal(Results.grouped([]).length,0);
+console.log('PASS 分组、混双、同分先比场次再比累计秒数、完全并列、改性别、组内缺分、补分、预排排除与结算恢复');

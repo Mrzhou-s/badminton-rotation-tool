@@ -6,7 +6,7 @@
 
 | 适合的活动 | 在线使用 | 下载单文件 | 使用说明 |
 |---|---|---|---|
-| 4～40 人，七人对抗、实时排名、活动结算 | [1.6 Beta](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.6-beta.html) | [BRT-v1.6-beta.html](https://github.com/Mrzhou-s/badminton-rotation-tool/releases/download/v1.6-beta/BRT-v1.6-beta.html) | [图文说明](v1.6-beta/outputs/使用说明.md) · [二维码](v1.6-beta/outputs/BRT-v1.6-beta-微信入口.png) |
+| 4～40 人，七人对抗、男女分组排名、活动结算 | [1.6 Beta](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.6-beta.html) | [BRT-v1.6-beta.html](https://github.com/Mrzhou-s/badminton-rotation-tool/releases/download/v1.6-beta.2/BRT-v1.6-beta.html) | [图文说明](v1.6-beta/outputs/使用说明.md) · [二维码](v1.6-beta/outputs/BRT-v1.6-beta-微信入口.png) |
 | 4～40 人，均匀轮换搭档和对手、七人对抗 | [1.5.3](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.5.3.html) | [BRT-v1.5.3.html](https://github.com/Mrzhou-s/badminton-rotation-tool/releases/download/v1.5.3/BRT-v1.5.3.html) | [图文说明](v1.5.3/outputs/使用说明.md) · [二维码](v1.5.3/outputs/BRT-v1.5.3-微信入口.png) |
 | 4～40 人，混双轮搭、免评级动态匹配 | [1.5.2](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.5.2.html) | [BRT-v1.5.2.html](https://github.com/Mrzhou-s/badminton-rotation-tool/releases/download/v1.5.2/BRT-v1.5.2.html) | [图文说明](v1.5.2/outputs/使用说明.md) · [二维码](v1.5.2/outputs/BRT-v1.5.2-微信入口.png) |
 | 4～20 人，日常约球、多人共管 | [1.4 稳定版](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.4.html) | [BRT-v1.4.html](https://github.com/Mrzhou-s/badminton-rotation-tool/releases/download/v1.4/BRT-v1.4.html) | [图文说明](v1.4/outputs/使用说明.md) · [二维码](v1.4/outputs/BRT-v1.4-微信入口.png) |
@@ -17,13 +17,13 @@
 1.5.3 正式版继续保留。[1.6 Beta](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.6-beta.html) 有自己的活动、历史、模板和邀请。可以从旧版导出备份，再在新版本恢复副本。
 
 - **七人双打**　全员评级、按场次公平且规则允许时，自定义和均衡对抗都能提前考虑七轮。连打上限默认 3，优先避免两边差距明显的分队。高级匹配设置可点百分比直接输入。
-- **统计 → 实时排名**　按胜场、净胜分排名。只记胜负时同胜场组暂并列，可补分，也可导出排名图片。
+- **统计 → 实时排名**　男女分别排名，性别未填写者单列。组内依次比胜场、净胜分、总场次、总上场时间，四项相同则并列。每人显示单打、双打和累计用时。支持补分、排名图和 CSV。
 - **现场 → 更多 → 结束活动**　保存最终排名和记录，停止计时。房间内由创建者结束或恢复，其他人可以查看结果。
-- **试排示例**　下载[匿名七人示例](https://github.com/Mrzhou-s/badminton-rotation-tool/releases/download/v1.6-beta/BRT-v1.6-beta-example.json)，在 1.6 Beta 首页点「恢复备份」，查看 5 男 2 女、18 轮、权重 25 / 25 / 50 / 0 的预排。
+- **试排示例**　下载[匿名七人示例](https://github.com/Mrzhou-s/badminton-rotation-tool/releases/download/v1.6-beta.2/BRT-v1.6-beta-example.json)，在 1.6 Beta 首页点「恢复备份」，查看 5 男 2 女、18 轮、权重 25 / 25 / 50 / 0 的预排。
 
 [使用说明](v1.6-beta/outputs/使用说明.md)　·　[算法说明](v1.6-beta/outputs/智能匹配算法说明.md)　·　[七人局对照](v1.6-beta/outputs/新旧算法对比报告.md)　·　[测试与限制](v1.6-beta/outputs/测试结果与已知限制.md)
 
-<img src="v1.6-beta/outputs/手填权重.png" width="235" alt="可编辑的四项权重"> <img src="v1.6-beta/outputs/实时排名.png" width="260" alt="按胜场和净胜分排序的实时排名"> <img src="v1.6-beta/outputs/活动结算.png" width="240" alt="可恢复的结算页">
+<img src="v1.6-beta/outputs/手填权重.png" width="235" alt="可编辑的四项权重"> <img src="v1.6-beta/outputs/实时排名.png" width="260" alt="男女分组实时排名和个人出场数据"> <img src="v1.6-beta/outputs/活动结算.png" width="240" alt="可恢复的结算页">
 
 ## 1.5.3 怎么选
 
@@ -69,7 +69,7 @@
 
 | 目录 | 在线版 | 主要内容 |
 | --- | --- | --- |
-| [v1.6-beta](v1.6-beta/) | [打开测试版](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.6-beta.html) | 自定义七人规划、实时排名、结束与恢复、键盘填写权重 |
+| [v1.6-beta](v1.6-beta/) | [打开测试版](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.6-beta.html) | 自定义七人规划、分组排名、结束与恢复、键盘填写权重 |
 | [v1.5.3](v1.5.3/) | [打开](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.5.3.html) | 普通模式兼顾搭档和对手，优化七人均衡对抗，连打上限可选 4 场 |
 | [v1.5.2](v1.5.2/) | [打开](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.5.2.html) | 优化混双搭档次数，滑块与百分比同步，支持旧版备份 |
 | [v1.5.1](v1.5.1/) | [打开](https://mrzhou-s.github.io/badminton-rotation-tool/BRT-v1.5.1.html) | 日常约球免评级、按本场赛果调整、支持仅记胜方，保留 40 人和在线共管 |
@@ -129,7 +129,7 @@ node roster-room-test.cjs --crowd
 - `site/` 生成跨版本选择页和独立的历史版本入口。历史版的线上副本使用各自的存档名和邀请地址。
 - `learning.js` 处理本场相对表现和分阶段权重，`form.js` 统一校验赛果及重算单打、双打表现。
 - `rotation.js` 处理普通轮转和两张关系矩阵，`planner.js` 规划单打循环、六人双打与七人均衡对抗。
-- `results.js` 从已完赛记录计算排名并处理结束、恢复，`results-ui.js` 展示活动结算。
+- `results.js` 从已完赛记录计算组内排名、场次和上场时间，并处理结束和恢复，`results-ui.js` 展示活动结算。
 - `league.js` 处理大名单，`match.js` 计算匹配质量。
 - `engine.js` 负责排场、计时、休息和预排。`operations.js` 统一处理名单、出勤、规则、开赛、比分、完赛和撤销。
 - `rooms.js` 负责建房、进房和模式选择。`collaboration.js` 处理主办方授权，`friends.js` 让共管端复用现场、球员、赛程、统计和设置五个页面。
