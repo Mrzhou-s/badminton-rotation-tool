@@ -1,0 +1,228 @@
+'use strict';
+const {chromium}=require('playwright-core');
+const fs=require('node:fs'),path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const assert=require('node:assert/strict');
+const {init,by,tap,txt,visible,absent,closed,count,score,errors,output,url}=require('./collaboration-test.cjs');
+const storage='yuqiu.rotate.v1.6-beta',weights=[25,25,50,0];
+const data=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),storage);
+const state=async p=>(await data(p)).current;
+const values=p=>p.locator('[data-pct]').evaluateAll(els=>els.map(el=>+el.value));
+const set=(p,i,v)=>p.fill('[data-pct="'+i+'"]',String(v));
+const snap=async(p,file,q)=>{
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),file);
+  const dest={path:output+'/'+file+'.png',animations:'disabled'};
+  if(q)await p.locator(q).first().screenshot({...dest,style:'#mobile,#toast{visibility:hidden!important}'});else await p.screenshot(dest)
+};
+const download=async(p,act)=>{
+  const file=p.waitForEvent('download');await tap(p,act);return fs.readFileSync(await (await file).path())
+};
+const load=async(p,buffer)=>{
+  const picker=p.waitForEvent('filechooser');await tap(p,'import');
+  await (await picker).setFiles({name:'backup.json',mimeType:'application/json',buffer});await tap(p,'confirmed')
+};
+async function setWeights(p,check){
+  await tap(p,'nav:settings');await p.selectOption('#pref','custom');
+  if(check){
+    for(const bad of ['-1','1.5','101','','a']){
+      await set(p,0,bad);await txt(p,'#weightHint','整数');
+      assert.equal(await p.getAttribute('[data-pct="0"]','aria-invalid'),'true')
+    }
+    await set(p,0,'0');await txt(p,'#weightHint','还差');
+    await tap(p,'saveSettings');await visible(p,'saveSettings');
+    await set(p,0,'100');await txt(p,'#weightHint','超出');
+    await tap(p,'restoreFactors');await txt(p,'#weightTotal','100%');
+    await set(p,0,12);await p.locator('[data-factor="1"]').press('ArrowRight');
+    assert.equal((await values(p))[0],12)
+  }
+  for(let i=0;i<4;i++){
+    await set(p,i,weights[i]);assert.deepEqual((await values(p)).slice(0,i+1),weights.slice(0,i+1));
+    assert.equal(+(await p.inputValue('[data-factor="'+i+'"]')),weights[i])
+  }
+  await txt(p,'#weightTotal','100%');
+  if(check){
+    await snap(p,'keyboard','#factors');
+    await p.addStyleTag({content:'html{font-size:125%!important}'});
+    await snap(p,'keyboard-large','#factors');
+    assert.ok(await p.locator('.factor').evaluateAll(rows=>rows.every(row=>row.scrollWidth<=row.clientWidth+1)));
+    await p.locator('[data-factor="0"]').press('ArrowRight');
+    const adjusted=await values(p);assert.equal(adjusted[0],26);assert.equal(adjusted.reduce((a,b)=>a+b),100);
+    for(let i=0;i<4;i++)await set(p,i,weights[i])
+  }
+  await tap(p,'saveSettings');await visible(p,'startAll')
+}
+async function play(p,a=21,b=15){
+  await tap(p,'startAll');await tap(p,'endAll');
+  if(a==='win')await tap(p,'winner:1');else if(a!==null)await score(p,a,b);
+  await tap(p,'finishScore:0');await closed(p)
+}
+async function end(p){
+  await tap(p,'liveMore');await tap(p,'endActivity');await tap(p,'confirmed');await p.waitForSelector('.finalHeader')
+}
+async function local(b){
+  const p=await init(b,320);await p.goto(url);await tap(p,'trial');
+  await setWeights(p,true);assert.deepEqual((await state(p)).cfg.weights,weights);
+  await p.reload();await tap(p,'nav:settings');assert.deepEqual(await values(p),weights);
+  await tap(p,'saveTpl');await p.locator('#withRoster').check();await tap(p,'commitTpl');
+  assert.deepEqual((await data(p)).templates[0].cfg.weights,weights);
+  await tap(p,'nav:schedule');await tap(p,'scheduleView:all');
+  if((await state(p)).plan.length<6){await p.selectOption('#planN','9');await tap(p,'generate')}
+  await tap(p,'lock:5');const locked=(await state(p)).plan[5];assert.ok(locked.locked);
+  await tap(p,'nav:live');await tap(p,'startAll');await tap(p,'liveMore');await tap(p,'endActivity');
+  await txt(p,'dialog','还有比赛进行中');await tap(p,'close');
+  await tap(p,'endAll');await score(p,21,15);await tap(p,'finishScore:0');
+  await tap(p,'nav:stats');await tap(p,'statsTab:rank');await count(p,'.standing',4);
+  assert.deepEqual(await p.locator('.standing').evaluateAll(rows=>rows.map(r=>r.dataset.place)),['1','1','3','3']);
+  await txt(p,'.rankings','+6');await txt(p,'.rankings','-6');
+  await p.locator('.standing summary').first().click();await snap(p,'ranks','.statsPanel');
+  await tap(p,'nav:schedule');await tap(p,'scheduleView:all');await tap(p,'hscore:1');await score(p,17,21);await tap(p,'histSave:1');
+  await tap(p,'nav:stats');await tap(p,'statsTab:rank');await txt(p,'.rankings','+4');
+  await tap(p,'nav:live');await tap(p,'undo');
+  assert.deepEqual((await state(p)).history[0].score,[21,15]);
+  await play(p,'win');await play(p,null);await tap(p,'nav:stats');await tap(p,'statsTab:rank');
+  await txt(p,'.rankings','暂时并列');await tap(p,'nav:live');
+  await tap(p,'liveMore');await tap(p,'endActivity');await tap(p,'close');
+  assert.ok(!(await state(p)).endedAt);
+  await end(p);await absent(p,'startAll');await txt(p,'.rankings','最终排名');
+  const done=await state(p);assert.ok(done.endedAt);assert.equal(done.history.length,3);
+  assert.deepEqual(done.plan.find(r=>r.locked).games,locked.games);
+  await p.locator('#analysis summary').click();await txt(p,'#analysisBody','已完赛对抗质量');
+  assert.ok(!(await p.locator('#analysisBody').innerText()).includes('同一名单试排'));
+  await p.locator('#analysis summary').click();
+  await p.reload();await visible(p,'resumeActivity');await snap(p,'final');await p.reload();await visible(p,'resumeActivity');
+  await tap(p,'nav:schedule');await absent(p,'hscore:1');await tap(p,'nav:stats');
+  await tap(p,'exportMenu');await tap(p,'picture:rank');
+  const pic=await download(p,'saveImage');assert.equal(pic.subarray(1,4).toString(),'PNG');
+  fs.writeFileSync(output+'/ranking-export.png',pic);await tap(p,'close');
+  await tap(p,'exportMenu');const csv=(await download(p,'csv:stats')).toString('utf8');
+  assert.ok(csv.includes('"名次","净胜分"')&&csv.includes('"-6"')&&csv.includes('"6"'));
+  if(!await by(p,'backup').count())await tap(p,'exportMenu');
+  const backup=await download(p,'backup');
+  const q=await init(b);await q.goto(url);await load(q,backup);await visible(q,'resumeActivity');
+  const copy=await state(q);assert.equal(copy.endedAt,done.endedAt);assert.deepEqual(copy.cfg.weights,weights);
+  await tap(q,'resumeActivity');await tap(q,'confirmed');await visible(q,'startAll');
+  const resumed=await state(q);assert.ok(!resumed.endedAt);
+  assert.deepEqual(resumed.history,done.history);assert.deepEqual(resumed.plan.find(r=>r.locked).games,locked.games);
+  await play(q);assert.equal((await state(q)).history.length,4);
+  assert.equal((await state(p)).history.length,3);
+  await q.context().close();await p.context().close();
+  console.log('PASS keyboard, slider, template, edit/undo, partial scores, ranks, settlement, CSV, reload, import, locked schedule, resume')
+}
+async function manualResume(b){
+  const p=await init(b,390);await p.goto(url);
+  await p.fill('#homeNames','A、B、C、D、E、F、G、H、I、J、K、L');await tap(p,'fromHome');
+  await tap(p,'startAll');await tap(p,'score:0');await score(p,21,9);await tap(p,'saveScore:0');
+  await tap(p,'score:1');await score(p,20,22);await tap(p,'saveScore:1');
+  await tap(p,'endAll');await tap(p,'confirmed');await tap(p,'nav:stats');await tap(p,'statsTab:rank');
+  await count(p,'.standing',8);await txt(p,'.rankings','+12');await txt(p,'.rankings','-2');
+  await tap(p,'nav:live');await tap(p,'swap:1');const a=await p.inputValue('#mA0'),v=await p.inputValue('#mB0');
+  await p.selectOption('#mA0',v);await p.selectOption('#mB0',a);await tap(p,'swapSave:-1:1');
+  const preview=(await data(p)).preview;assert.equal(preview.find(w=>w.c===1).teams[0][0],+v);
+  await tap(p,'liveMore');await tap(p,'endActivity');
+  await p.evaluate(()=>{const write=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,value){
+      if(k==='yuqiu.rotate.v1.6-beta'){Storage.prototype.setItem=write;throw new Error('storage unavailable')}
+      return write.call(this,k,value)
+    }
+  });
+  await tap(p,'confirmed');await txt(p,'#formError','未能保存');assert.ok(!(await state(p)).endedAt);
+  await tap(p,'close');await end(p);await p.reload();await visible(p,'resumeActivity');
+  assert.deepEqual((await state(p)).heldDraft,preview);
+  await tap(p,'resumeActivity');await tap(p,'confirmed');await visible(p,'startAll');
+  assert.deepEqual((await data(p)).preview,preview);
+  await tap(p,'startAll');assert.deepEqual((await state(p)).running[1].teams,preview.find(q=>q.c===1).teams);
+  await p.context().close();console.log('PASS two courts scoring, failed save, manual fixture retained after ending and reloading')
+}
+async function migration(b){
+  const p=await init(b);await p.goto(pathToFileURL(path.resolve('../../v1.5.3/BRT-v1.5.3.html')).href);
+  await tap(p,'trial');await play(p);await tap(p,'nav:stats');await tap(p,'exportMenu');
+  const file=await download(p,'backup'),before=await p.evaluate(()=>localStorage.getItem('yuqiu.rotate.v1.5.3'));
+  assert.ok(before);await p.goto(url);await load(p,file);await visible(p,'startAll');
+  const current=await state(p);assert.deepEqual(current.history[0].score,[21,15]);assert.equal(current.plan.length,8);
+  assert.equal(before,await p.evaluate(()=>localStorage.getItem('yuqiu.rotate.v1.5.3')));
+  await tap(p,'nav:stats');await tap(p,'statsTab:rank');await txt(p,'.rankings','+6');await p.context().close();
+  console.log('PASS import isolated 1.5.3 copy')
+}
+async function room(b,mode){
+  const h=await init(b),a=await init(b,360),open=mode==='open';
+  await h.goto(url);await tap(h,'trial');
+  // Longer than the recent-games window of the compact spectator view.
+  for(let i=1;i<=6;i++)await play(h,21,10+i);
+  await tap(h,'roomHost');await h.check('input[name=signupMode][value='+mode+']');
+  await tap(h,'roomCreate');await txt(h,'#hostSignal','房间已连接');
+  const hash=(await h.inputValue('#inviteURL')).split('#')[1];
+  assert.ok(hash.startsWith('room=B6B-'));await tap(h,'close');await a.goto(url+'#'+hash);
+  if(open){
+    await txt(a,'#guestStatus','已连接');
+    await setWeights(a,false);
+    await h.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).current.cfg.pref==='custom',storage);
+    assert.deepEqual((await state(h)).cfg.weights,weights);
+    await tap(a,'liveMore');await absent(a,'endActivity');await tap(a,'close');
+    await tap(a,'nav:stats');await tap(a,'statsTab:rank')
+  }else{await visible(a,'roomRank');await tap(a,'roomRank')}
+  const totals=async (p,expected)=>p.waitForFunction(n=>[...document.querySelectorAll('.standing strong')].reduce((sum,q)=>sum+Number(q.textContent),0)===n,expected);
+  await totals(a,12);await play(h,21,17);await totals(a,14);
+  await end(h);await txt(a,'.rankings','最终排名');await absent(a,'resumeActivity');await absent(a,'startAll');
+  const read=p=>p.locator('.standing').allTextContents();
+  assert.deepEqual(await read(a),await read(h));
+  await snap(a,mode+'-final','.rankings');
+  await h.reload();await visible(h,'resumeActivity');
+  await tap(h,'resumeActivity');await tap(h,'confirmed');await visible(h,'startAll');
+  if(open){await visible(a,'startAll');await txt(a,'#guestStatus','已连接')}
+  else{await visible(a,'roomRank');await absent(a,'roomStart:1')}
+  await end(h);await txt(a,'.rankings','最终排名');
+  await tap(h,'roomHost');await tap(h,'roomStop');await tap(h,'confirmed');await txt(a,'#guestStatus','已结束');
+  await absent(h,'roomHost');await txt(a,'.rankings','最终排名');
+  await h.context().close();await a.context().close();console.log('PASS',mode,'entire standings and live update, read-only results, refresh, resume, stop')
+}
+async function sample(b){
+  const p=await init(b,390);await p.goto(url);
+  const file=fs.readFileSync('../outputs/BRT-v1.6-beta-七人试排.json');
+  await load(p,file);await visible(p,'startAll');
+  const first=await state(p);assert.equal(first.plan.length,18);
+  assert.deepEqual(first.cfg.weights,weights);assert.deepEqual(first.cfg.courts[0].d,['MM','XX']);
+  await p.addStyleTag({content:'#toast{visibility:hidden!important}'});
+  await tap(p,'nav:settings');await snap(p,'seven-settings','#factors');
+  await tap(p,'nav:live');
+  for(let j=0;j<18;j++){
+    const points=[[21,19],[16,21],[21,14],[21,11],[18,21]][j%5];
+    await play(p,...points);
+    const s=await state(p);assert.equal(s.history.length,j+1);
+    const n=s.players.map(q=>q.games);assert.ok(Math.max(...n)-Math.min(...n)<=1);
+    assert.ok(s.players.every(q=>q.peak<=3));
+    if(j===6)assert.ok(n.every(q=>q===4));
+    if(j===12){
+      await tap(p,'nav:stats');await tap(p,'statsTab:rank');await snap(p,'seven-ranks','.statsPanel');
+      await tap(p,'nav:live')
+    }
+  }
+  await end(p);await snap(p,'seven-final');const s=await state(p);
+  assert.deepEqual(s.players.map(q=>q.games).sort((a,b)=>a-b),[10,10,10,10,10,11,11]);
+  await count(p,'.standing',7);
+  const report=await p.locator('.standing').evaluateAll(r=>r.map(el=>[...el.querySelectorAll('summary>*')].map(v=>v.textContent)));
+  assert.equal(report.reduce((n,row)=>n+Number(row[3]),0),0);
+  assert.equal(report.reduce((n,row)=>n+Number(row[2]),0),36);
+  await tap(p,'exportMenu');await tap(p,'picture:rank');const pic=await download(p,'saveImage');
+  fs.writeFileSync(output+'/seven-ranking.png',pic);await tap(p,'close');
+  await tap(p,'home');await tap(p,'trial');await tap(p,'confirmed');
+  await tap(p,'library');await tap(p,'openArchive:0');await visible(p,'resumeActivity');
+  assert.equal((await state(p)).endedAt,s.endedAt);await tap(p,'resumeActivity');await tap(p,'confirmed');
+  assert.equal((await state(p)).history.length,18);
+  await p.context().close();console.log('PASS seven-person example, 18 games, ranked totals, export, archive and resume')
+}
+async function main(){
+  fs.mkdirSync(output,{recursive:true});
+  const b=await chromium.launch({channel:'msedge',headless:true});
+  try{
+    if(process.argv.includes('--sample')){await sample(b);assert.deepEqual(errors,[]);return}
+    if(!process.argv.includes('--public')&&!process.argv.includes('--rooms')){await local(b);await manualResume(b);await migration(b);await sample(b)}
+    if(!process.argv.includes('--local'))for(const mode of ['host','open'])await room(b,mode);
+    assert.deepEqual(errors,[])
+  }catch(e){
+    for(const c of b.contexts())for(const p of c.pages()){
+      console.log((await p.locator('#toast,#formError,#guestStatus,#hostSignal,h1,h2').allInnerTexts()).join(' ').slice(-240))
+    }
+    console.log(errors);throw e
+  }finally{await b.close()}
+}
+main().catch(e=>{console.error(String(e.stack||e).replace(/#room=[A-Z2-9-]+/g,'#room=[removed]'));process.exitCode=1});
