@@ -121,13 +121,24 @@ function six(){
       prev=new Set(keys);for(const k of keys)seen.add(k);
       if(!fullAt&&seen.size===total)fullAt=j+1
    }});
-   assert.equal(r.pairs,total,label+' seed '+i);
+   const separated=label.startsWith('duo');
+   if(separated){
+     // A full 15/15 cover requires both L6 players to team up against two
+     // L3s. In competitive modes, give up that pairing instead.
+     const leaders=s.players.filter(p=>p.skill>=5.5).map(p=>p.id);
+     const k=R.key(...leaders),rel=R.relations(s);
+     assert.equal(rel.pairs[k]||0,0);
+     assert.equal(rel.opps[k],6);
+     if(s.cfg.pref==='even')assert.equal(r.pairs,14);
+     const x=R.profile(s);
+     for(const g of s.history)assert.ok(Math.abs(R.Match.details(g.teams,x.base,x.sex).edge)<1)
+   }else assert.equal(r.pairs,total,label+' seed '+i);
    assert.ok(s.players.every(p=>p.games===6&&p.skips===3&&p.peak<=2));
    assert.equal(r.pauses,0);assert.equal(r.worst,1);
-   if(!sex)assert.equal(r.opp,15);
+   if(!sex&&!(separated&&s.cfg.pref==='challenge'))assert.equal(r.opp,15);
    summary.repeat+=9-new Set(s.history.map(sig)).size;
    assert.equal(consecutive,0,label+' repeated partner');
-   summary.pairs=total;summary.fullBy=Math.max(summary.fullBy,fullAt);
+   summary.pairs=Math.max(summary.pairs,r.pairs);summary.fullBy=Math.max(summary.fullBy,fullAt);
    summary.peak=Math.max(summary.peak,r.peak);
    if(label==='outlier'){
      const matched=s.history.filter(g=>R.ids(g).includes(h));
@@ -148,7 +159,7 @@ function six(){
    }
    if(label.startsWith('duo')){
      const number=s.history.filter(g=>g.teams.some(q=>q.every(id=>l[id-1]>=5.5))).length;
-     assert.equal(number,1);summary.maxTogether=Math.max(summary.maxTogether,number)
+     assert.equal(number,0);summary.maxTogether=Math.max(summary.maxTogether,number)
    }
    summary.games+=9;summary.runs++
   }
@@ -365,8 +376,16 @@ function continuity(){
      const r=run(s,27);assert.equal(r.peak,2);assert.equal(r.gap,0);
      for(let k=0;k<27;k+=9){
        const block=s.history.slice(k,k+9),rel=R.relations({...s,history:block});
-       assert.equal(Object.keys(rel.pairs).length,15);
-       assert.equal(Object.keys(rel.opps).length,15);cycles++;
+       if(ratings[1]===5.5&&s.cfg.pref!=='daily'){
+         assert.equal(rel.pairs['1-2']||0,0);
+         assert.equal(rel.opps['1-2'],6);
+         const x=R.profile(s);
+         assert.ok(block.every(g=>Math.abs(R.Match.details(g.teams,x.base,x.sex).edge)<1))
+       }else{
+         assert.equal(Object.keys(rel.pairs).length,15);
+         assert.equal(Object.keys(rel.opps).length,15)
+       }
+       cycles++;
        if(k+9===27)continue;
        const last=block.at(-1).teams.map(g=>R.key(...g));
        const next=s.history[k+9].teams.map(g=>R.key(...g));

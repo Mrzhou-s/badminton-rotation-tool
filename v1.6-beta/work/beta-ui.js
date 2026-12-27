@@ -4,8 +4,8 @@ const modeNotes={
   social:'适合水平接近的朋友。搭档和对手各占 50%，尽量均匀轮换，无需评级。',
   daily:'不看自评，先随机轮搭。按完赛表现逐步调整，不记分就公平轮换。',even:'适合水平差距大的球局。先保证上场机会，再参考等级和赛果平衡两队。等级选填。',
   skill:'先找水平相近的球友，再分两队。',challenge:'等级选填。根据实际表现逐步调整对手，照常轮休。',
-  custom:'权重越高，越优先照顾这一项。上场公平和连打上限始终优先。',random:'先照顾上场机会，再随机组合。',
-  cycle:'所有开放场地都设为单打时，可跨场完成一轮交手。',
+  custom:'权重越高，越优先照顾这一项。上场公平和连打上限始终优先。',random:'像抽签一样分队。仍按规则轮休，不看等级，也不保证均匀换搭档或对手。',
+  cycle:'各片单打场合并计算，符合条件的每两人优先交手一次，再开始下一循环。',
   legacy:'沿用 1.4 的轮换及实力总和算法。',legacySkill:'沿用 1.4 的实力总和算法。'
 };
 const effectiveName=c=>Match.config(c).cycle?'单打全循环':prefs[c.pref];
@@ -32,7 +32,7 @@ function matchSettings(c){
   for(const p of ['legacy','legacySkill'])if(c.pref!==p)delete options[p];
   const values=Match.presets[c.pref]||c.weights||[20,10,30,40];
   return `<div class="matchSelect">
-    <label>匹配方式${select('pref',options,c.pref)}</label>
+    <label>匹配方式${select('pref',options,c.pref,'aria-describedby="preferenceNote"')}</label>
     <div class="modeNote" id="preferenceNote"></div>
     <details id="factors" class="factors" ${c.pref==='custom'?'open':''}><summary>高级匹配设置</summary>
       <div class="stack">
@@ -45,11 +45,38 @@ function matchSettings(c){
         <small id="weightHint" aria-live="polite"></small><small id="factorNote"></small>
         <div id="smartControls">
           ${check('adapt','智能适应球局',c.adapt!==false)}
-          <small>双方均衡大于 0% 时，优先避开两边差距明显的分队。</small>
-          <label>完赛赛果对本次匹配的影响${select('formScale',{'auto':'跟随匹配方式',0:'关闭个人调整',25:'保守 · 25%',50:'标准 · 50%',75:'积极 · 75%',100:'完整 · 100%'},c.formScale??'auto')}</label>
+          <small id="adaptNote"></small>
+          <label>完赛赛果对本次匹配的影响${select('formScale',{'auto':'跟随匹配方式',0:'关闭个人调整',25:'保守 · 25%',50:'标准 · 50%',75:'积极 · 75%',100:'完整 · 100%'},c.formScale??'auto','aria-describedby="formNote"')}</label>
+          <small id="formNote" aria-live="polite"></small>
         </div>
       </div></div>
     </details></div>`
+}
+// A single singles court always runs a round robin unless drawing lots.
+// Keep the underlying doubles preference if the host only toggles courts.
+function matchChoices(pref,modes){
+  const singles=modes.length&&modes.every(v=>v==='s');
+  const reset=!singles&&pref.value==='cycle';
+  if(reset)pref.value='social';
+  const solo=singles&&modes.length===1;
+  const cycle=pref.value==='random'||Match.original({pref:pref.value})?'cycle':pref.value;
+  for(const opt of pref.options){
+    const name=solo&&opt.value===cycle?prefs.cycle:prefs[opt.value];
+    if(name!==opt.text)opt.text=name;
+    opt.hidden=solo?![cycle,'random',pref.value].includes(opt.value):!singles&&opt.value==='cycle'
+  }
+  return reset
+}
+function formNote(pref,modes,weights){
+  const scale=$('#formScale').value;
+  if(scale==='0')return '不按胜负调整个人水平。上次分差超过胜方得分的 35% 时，有其他安排就避开原对阵。';
+  const pct=scale==='auto'?null:+scale;
+  const policy=Match.config({pref,weights,formScale:pct,courts:modes.map(v=>R.court(v))});
+  const labels={25:'保守，适合偶尔记分',50:'标准，适合日常对抗',75:'积极，更看重临场状态',100:'完整，适合连续记录比分'};
+  if(pct!==null)return labels[pct]+'。采用本次活动个人调整量的 '+pct+'%，不改自评。';
+  if(pref==='daily')return '不看自评。先按轮换开局，随有效赛果增多逐步调整，不记分就不推测实力。';
+  const learned=policy.required?'':'缺等级时根据已记赛果逐步判断。';
+  return (learned?'评级齐全时':'')+'采用个人调整量的 '+Math.round(policy.scale*100)+'%，最多上下调整 '+policy.cap+' 级。'+learned
 }
 function syncFactors(change='',active=null){
   if(!$('#pref'))return;
@@ -71,6 +98,8 @@ function syncFactors(change='',active=null){
     pref.value='custom'
   }else panel.moving=null;
   if(change==='restore')pref.value=panel.dataset.base||(panel.values[2]+panel.values[3]?'even':'social');
+  const modes=$$('[data-cmode]').map(el=>el.value).filter(v=>v!=='off');
+  const reset=matchChoices(pref,modes);
   const p=pref.value,old=Match.original({pref:p});
   const limit=old?8:R.MAX_STREAK,cap=$('#max');
   if(cap&&cap.options.length!==limit){
@@ -95,12 +124,11 @@ function syncFactors(change='',active=null){
     el.setAttribute('aria-valuetext',list[i]+'%');
     el.nextElementSibling.textContent=list[i]+'%'
   });
-  validateFactors();
-  const modes=$$('[data-cmode]').map(el=>el.value).filter(v=>v!=='off');
+  const issue=validateFactors();
   const solo=modes.length===1&&modes[0]==='s'&&!old&&p!=='random';
   const rated=!old&&p!=='cycle'&&p!=='random'&&!solo&&list[2]+list[3]>0;
   const note=p==='daily'&&$('#formScale').value==='0'?'不看自评，已关闭个人调整。正常轮搭，尽量避免大分差重赛。':modeNotes[p];
-  $('#preferenceNote').textContent=solo?'单场单打自动全循环，不限等级，按交手进度安排。':note+(rated&&Match.requiresGrade(p)?' 需全员填写自评等级。':'');
+  $('#preferenceNote').textContent=solo?'单场单打自动全循环。符合条件的每两人先交手一次，无需评级。':(reset?'已有非单打场，已切回普通模式。':'')+note+(rated&&Match.requiresGrade(p)?' 需全员填写自评等级。':'');
   const ordinary=(p==='social'||p==='custom'&&!rated)&&modes.length===1&&modes[0]==='d';
   const restTip=+$('#max').value===2?'六人连续轮转时，每人最多连打 2 场会固定轮休组合，两项次数难以同时均匀。':
     +$('#max').value>=3?'六人轮转时会更换轮休组合，偶尔连打 3 场。上限并非每次连打的目标。':'';
@@ -108,11 +136,18 @@ function syncFactors(change='',active=null){
   panel.classList.toggle('hide',solo||p==='cycle'||p==='random');
   $('#originalWeight').classList.toggle('hide',!old);
   $('#fours').classList.toggle('hide',old);
-  $('#smartControls').classList.toggle('hide',!rated)
+  $('#smartControls').classList.toggle('hide',!rated);
+  if(rated){
+    $('#adaptNote').textContent=!$('#adapt').checked?'已关闭。按四项权重综合选择，不额外优先平衡两队。':
+      !list[2]?'双方实力均衡为 0%，不额外保护两队的实力差。':
+      modes.every(v=>v==='s')?'先保证上场公平和轮休，优先安排水平相近的对手。':
+      '先保证上场公平和轮休，再挑选势均力敌的对局。对抗水平接近时，按权重换搭档、换对手。';
+    $('#formNote').textContent=issue?'先将四项权重调到合计 100%。':formNote(p,modes,list)
+  }
 }
 function readFactors(cfg){
   const issue=validateFactors();
-  if(issue&&cfg.pref==='custom'){
+  if(issue&&cfg.pref==='custom'&&!Match.config(cfg).cycle){
     $('#factors').open=true;
     const field=$('[data-pct][aria-invalid=true]')||$('#weightHint');
     field.scrollIntoView({block:'center'});

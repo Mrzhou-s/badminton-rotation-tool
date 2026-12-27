@@ -345,7 +345,7 @@ const R = (()=>{
     function split(a,d){
       const code='MFXU'.indexOf(a.sex)<='MFXU'.indexOf(d.sex)?a.sex+d.sex:d.sex+a.sex;
       const teams=[[a.a.id,a.d.id],[d.a.id,d.d.id]];
-      let score=0,quality=0,special=0,ban=false,risk=0;
+      let score=0,quality=0,special=0,ban=false,risk=0,cost=0;
       if(!info){
         const quad=[a.a.id,a.d.id,d.a.id,d.d.id].sort((x,y)=>x-y).join(',');
         const sp=[a.k,d.k].sort().join('/');
@@ -353,7 +353,7 @@ const R = (()=>{
         if(beta){
           const again=a.a.prev===a.d.id||d.a.prev===d.d.id;
           if(ordinary)quality=ordinary(teams,a.k,d.k,quad,sp,again);
-          else ({quality,special,ban,risk}=Match.doubles(x,rel,teams,[a.k,d.k],vs,quad,sp,again));
+          else ({quality,special,ban,risk,cost}=Match.doubles(x,rel,teams,[a.k,d.k],vs,quad,sp,again));
           quality+=a.wish+d.wish;
           score=a.fair+d.fair+quality*3-risk*400+random()-(ban?1e5:0)
         }else{
@@ -361,7 +361,13 @@ const R = (()=>{
           score=a.fair+d.fair+a.wish+d.wish-(social?(1-b)*rotate+b*Math.abs(a.sum-d.sum)*56:0)+random()*4;
         }
       }
-      return {mask:a.mask|d.mask,code,teams,score,quality,special,ban,risk};
+      // Nine games at most per planning window, with a capped cost of 180
+      // each. Even one severe risk outweighs all lower tiers combined.
+      // With exactly four players there is no way to change the quartet.
+      // Keep the risk tiers and continuous penalty, but allow rotation
+      // between safe splits rather than fixing one team for the whole night.
+      const price=(risk===2?10:risk)*2000+(full===4?0:cost);
+      return {mask:a.mask|d.mask,code,teams,score,quality,special,ban,risk,cost,price};
     }
     // Above 20 available players, keep the legal teams, never all 274,170 games.
     const uniform=flexible&&x.open.length>1&&n>=6*x.open.length&&!Object.keys(s.rules).length&&
@@ -441,11 +447,13 @@ const R = (()=>{
     const rel=relations(s);
     const singleCourt=!x.old&&!x.random&&!extra&&opts.force==null&&x.open.length===1&&s.cfg.courts[c].mode==='d';
     const standard=singleCourt&&all.length===6&&all.every(p=>!p.hold||p.hold.auto);
-    const balanced=singleCourt&&all.length===7&&x.rated&&!x.learning&&s.cfg.max>=2&&
-      s.cfg.fair==='games'&&!Object.keys(s.rules).length&&all.every(p=>!p.hold&&!p.restNext&&p.play!=='s'&&!p.credit);
+    const competitive=singleCourt&&x.adapt&&x.weights[2]>0;
+    const planSmall=all.length===7||competitive&&(all.length===8||standard&&Planner.splitSix(all,x));
+    const balanced=singleCourt&&planSmall&&x.rated&&!x.learning&&s.cfg.max>=2&&
+      s.cfg.fair==='games'&&!Object.keys(s.rules).length&&all.every(p=>(!p.hold||p.hold.auto&&p.streak>=s.cfg.max)&&!p.restNext&&p.play!=='s'&&!p.credit);
     const cards=catalog(s,standard||balanced?all:pool,now,seed,rel,false,x);
     if(standard||balanced){
-      const plan=(standard?Planner.six:Planner.seven)(s,all,c,cards.doubles.filter(g=>fits(s.cfg.courts[c],g,false,false)),x,seed,rel);
+      const plan=(balanced?Planner.competitive:Planner.six)(s,all,c,cards.doubles.filter(g=>fits(s.cfg.courts[c],g,false,false)),x,seed,rel);
       if(plan&&!check(s,plan[0]))return plan
     }
     const {single,doubles}=(standard||balanced)&&pool.length<all.length?catalog(s,pool,now,seed,rel,false,x):cards;
@@ -457,9 +465,11 @@ const R = (()=>{
       if(!options.has(cache)){
         const seen=new Map();
         for(const card of one?single:doubles)if(fits(c,card,one,insert)){
-          if(!seen.has(card.mask)||seen.get(card.mask).score<card.score)seen.set(card.mask,card)
+          if(!seen.has(card.mask))seen.set(card.mask,[]);
+          seen.get(card.mask).push(card)
         }
-        options.set(cache,[...seen.values()].sort((a,b)=>b.score-a.score))
+        const best=Array.from(seen.values(),list=>list.length===1?list[0]:Match.bestSplit(list));
+        options.set(cache,best.sort((a,b)=>b.score-a.score))
       }
       return options.get(cache)
     };

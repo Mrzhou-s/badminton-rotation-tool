@@ -5,16 +5,18 @@
 .rankGroup{min-width:0}
 .rankHead b{color:#096348;font-size:15px}
 .rankHead b span{display:inline-block;font-size:12px;font-weight:500;color:#507063}
-.rankings .rankLine .rankMeta{grid-column:2/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 8px;text-align:left;font-size:12px;color:#567265;font-weight:400}
+.rankings .rankLine .rankMeta{grid-column:2/-1;display:grid;grid-template-columns:1fr 1fr;gap:2px 4px;text-align:left;font-size:12px;color:#567265;font-weight:400}
 .rankMeta>span{white-space:nowrap}
+@container(min-width:324px){
+ .rankings .rankLine .rankMeta{grid-template-columns:1fr 1fr 1.1fr 7.2em}
+}
 @container (min-width:730px){
  .rankGroups{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px}
  .rankGroup:only-child{grid-column:1/-1}
 }
 .rankTitle{padding:2px 0 12px;gap:5px;flex-wrap:wrap}
 .rankTitle small,.rankNote,.rankDetail{font-size:12px;color:#587366;line-height:1.7;overflow-wrap:anywhere}
-.rankings .rankLine{display:grid;grid-template-columns:42px minmax(0,1fr) 54px 72px;align-items:center;gap:8px;text-align:right;padding:10px 12px;line-height:1.45}
-.rankLine>:first-child{text-align:center}
+.rankings .rankLine{display:grid;grid-template-columns:42px minmax(0,1fr) 54px 72px;align-items:center;gap:8px;text-align:center;padding:10px 12px;line-height:1.45}
 .rankLine>:nth-child(2){text-align:left;overflow-wrap:anywhere;min-width:0}
 .rankLine b small{font-size:11px;font-weight:500;color:#a94e10;display:block}
 .rankLine strong{color:#066846}
@@ -46,7 +48,6 @@
  .standing .rankDetail{padding-left:41px}
  .rankHead{font-size:12px}
  .rankHead b{font-size:14px}
- .rankings .rankLine .rankMeta{column-gap:5px}
  .rankings .standing summary.rankLine{font-size:14px}
  .finalHeader{padding:17px}
  .finalHeader h1{font-size:22px}

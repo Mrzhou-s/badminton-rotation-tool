@@ -41,9 +41,11 @@ const Form=(()=>{
       return side>=0&&teams[1-side].every(id=>strength[id]>=strong)
     };
     const single={...base},double={...base},repeat={},played={},trend={},boost={s:{},d:{}};
-    const last={},count=[0,0,0,0,0];
+    const last={},recent={},count=[0,0,0,0,0];
+    const windowSize=6*policy.open.length;
     const track=policy.rated&&policy.scale>0;
-    for(const game of s.history){
+    for(let index=0;index<s.history.length;index++){
+      const game=s.history[index];
       const one=game.teams[0].length===1,k=one?'s':'d',levels=one?single:double;
       const players=game.teams.flat(),r=result(game);
       if(r&&!r.only)count[r.band]++;
@@ -53,6 +55,11 @@ const Form=(()=>{
       }
       if(policy.rated){
         const sig=Match.sig(game.teams);
+        // A full score is evidence about the particular teams, not a new
+        // personal rating. Forget it after about six rounds or a fresh score.
+        if(!one&&r&&!r.only&&!game.practice&&index>=s.history.length-windowSize){
+          recent[sig]=r.band
+        }
         const run=players.every(id=>last[id]?.sig===sig)?last[players[0]].run+1:1;
         const outcome={sig,band:r?r.band:-1,run,tough:tough(game.teams),teams:infer?game.teams:null};
         for(const id of players)last[id]=outcome
@@ -106,7 +113,7 @@ const Form=(()=>{
       }
     }
     const span=ids.length?Math.max(...ids.map(i=>double[i]))-Math.min(...ids.map(i=>double[i])):0;
-    return {...policy,size:ids.length,runnerUp:strong,tough,base,single,double,sex,boost,special,missing,count,last,
+    return {...policy,size:ids.length,runnerUp:strong,tough,base,single,double,sex,boost,special,missing,count,last,recent,
       learning,close:policy.adapt&&!infer&&span<=1.000001,random:s.cfg.pref==='random',scheme:assessment.mode}
   }
   function baseline(x,g){

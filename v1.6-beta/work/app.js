@@ -54,7 +54,7 @@ function render(){
      if(el.id==='pplay')$('#pinsert').disabled=el.value==='d';
      if(el.id==='pref')syncFactors('select');
      if(el.dataset.factor!==undefined&&el.getAttribute('aria-valuetext')!==el.value+'%')syncFactors('move',el);
-     if(el.id==='formScale'||el.id==='max')syncFactors();
+     if(el.id==='formScale'||el.id==='max'||el.id==='adapt')syncFactors();
      if(el.id==='homePref'){
        const base=(home.custom?.cfg||getTpl(home.tid).cfg).pref;
        home.preference=el.value===base?'':el.value;

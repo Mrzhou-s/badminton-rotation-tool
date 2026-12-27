@@ -159,7 +159,7 @@ const Planner=(()=>{
       const row={teams,mask:card.mask,rookie:rookie&&teams.some(t=>t.includes(rookie)),tough:profile.tough(teams),
         paired:duo&&keys.includes(pair(...duo)),
         bits:pairBits[keys[0]]|pairBits[keys[1]],
-        sig:Match.sig(teams),value:card.quality||0,special:card.special||0,ban:card.ban,risk:card.risk};
+        sig:Match.sig(teams),value:(card.quality||0)+(card.cost||0),special:card.special||0,ban:card.ban,risk:card.risk};
       (byMask[row.mask]||(byMask[row.mask]=[])).push(row);
       bySig[row.sig]=row
     }
@@ -259,15 +259,65 @@ const Planner=(()=>{
     }
     if(choice&&!choice.ban)return [{c,teams:choice.teams,insert:false}]
   }
-  // Seven players, four seats. Keep a small set of different, fair
-  // continuations. Counts are projected only inside this search, never saved.
-  function seven(s,pool,c,cards,x,seed,rel){
+  // Keep the nine-round partnership cover for close groups and a lone
+  // outlier with no peer. With multiple tiers, forcing every partnership
+  // also forces the two strongest players to team up against beginners.
+  function splitSix(pool,x){
+    const onlyMixed=x.open[0].d.length===1&&x.open[0].d[0]==='XX';
+    const {high,low}=x.special;
+    const rest=pool.filter(p=>p.id!==high&&p.id!==low);
+    const wide=list=>{
+      const levels=list.map(p=>x.base[p.id]);
+      return Math.max(...levels)-Math.min(...levels)>1.000001
+    };
+    if(onlyMixed)return ['M','F'].some(k=>wide(pool.filter(p=>p.sex===k)));
+    return !!(high&&low)||wide(rest)
+  }
+  // Each player is either at the minimum count or one game ahead. A state
+  // needs just that mask and the sets on 1+, 2+, ... consecutive games.
+  // Cache the best possible finish so a great first game cannot hide a
+  // forced mismatch at the end of a short cycle.
+  function continuations(pool,loads,groups,limit,count){
+    const base=1<<pool.length,full=base-1;
+    const memo=Array.from({length:count},()=>new Map());
+    const end={best:0};
+    function visit(depth,ahead,runs){
+      if(depth===count)return end;
+      const key=runs.reduce((n,bits)=>n*base+bits,ahead);
+      const cached=memo[depth].get(key);
+      if(cached)return cached;
+      const state={best:Infinity,rows:[],runs};
+      memo[depth].set(key,state);
+      for(const [mask,rows] of groups){
+        if(mask&runs[limit-1])continue;
+        // Either no leading player goes on, or everyone behind goes on.
+        if((mask&ahead)&&(mask|ahead)!==full)continue;
+        const nextAhead=(mask|ahead)===full?mask&ahead:mask|ahead;
+        const nextRuns=runs.map((_,i)=>i?mask&runs[i-1]:mask);
+        const next=visit(depth+1,nextAhead,nextRuns);
+        if(!Number.isFinite(next.best))continue;
+        for(const row of rows){
+          if(!depth&&row.ban)continue;
+          state.rows.push({row,next});
+          state.best=Math.min(state.best,row.price+next.best)
+        }
+      }
+      return state
+    }
+    const bits=check=>pool.reduce((m,p,i)=>check(p,i)?m|(1<<i):m,0);
+    const low=Math.min(...loads);
+    return visit(0,bits((p,i)=>loads[i]>low),Array.from({length:limit},(_,i)=>bits(p=>p.streak>i)))
+  }
+  // Project fair continuations up to the next equal-load boundary.
+  // All projected counts are local; only the first match is committed.
+  function competitive(s,pool,c,cards,x,seed,rel){
     const loads=pool.map(p=>p.games),total=loads.reduce((a,b)=>a+b,0);
     if(total%4||Math.max(...loads)-Math.min(...loads)>1)return;
-    const count=7-total/4%7,limit=s.cfg.max;
+    const size=pool.length,period=size===6?9:size===7?7:2;
+    const count=period-total/4%period,limit=s.cfg.max;
     const [wp,wo,wb,wn]=x.weights;
     const lookup={},counts=[],burden=[];
-    for(let i=0;i<7;i++){
+    for(let i=0;i<size;i++){
       const id=pool[i].id;
       let run=0,extra=0;
       for(let j=s.history.length-1;j>=Math.max(0,s.history.length-21);j--){
@@ -286,72 +336,63 @@ const Planner=(()=>{
     for(const g of cards){
       const [[a,b],[u,v]]=g.teams,mask=g.mask;
       const m=Match.details(g.teams,x.double,x.sex);
-      const row={teams:g.teams,mask,links:[p(a,b),p(u,v),o(a,u),o(a,v),o(b,u),o(b,v)],
-        level:(wb*m.balance+wn*m.near)/100,risk:g.risk,ban:g.ban,sig:Match.sig(g.teams)};
+      // The direct-rematch exclusion applies only to the first choice.
+      const row={teams:g.teams,mask,price:g.price,links:[p(a,b),p(u,v),o(a,u),o(a,v),o(b,u),o(b,v)],
+        level:(wb*m.balance+wn*m.near)/100-.35*g.cost,ban:g.ban,sig:Match.sig(g.teams)};
       if(!groups.has(mask))groups.set(mask,[]);
       groups.get(mask).push(row)
     }
     // A first meeting matters; within the same cycle also penalise the
     // most frequent tie, not just the average of four opponent counts.
     const value=n=>100/(1+n*.75);
-    let beam=[{loads,runs:pool.map(p=>p.streak),counts,burden,score:0,risk:0}];
-    const cmp=(a,b)=>a.risk-b.risk||b.score-a.score;
+    let root=continuations(pool,loads,groups,limit,count);
+    if(!Number.isFinite(root.best))return;
+    if(size===6&&limit>2){
+      const rested=continuations(pool,loads,groups,2,count);
+      if(rested.best<=root.best+.001)root=rested
+    }
+    const slack=10+7*count;
+    let beam=[{state:root,counts,burden,score:0,cost:0}];
     for(let depth=0;depth<count;depth++){
-      const mean=(total+4*(depth+1))/7,options=[];
+      const options=[];
       for(const prev of beam){
-        let must=0,out=0;
-        for(let i=0;i<7;i++){
-          if(prev.loads[i]<Math.floor(mean))must|=1<<i;
-          if(prev.loads[i]>=Math.ceil(mean)||prev.runs[i]>=limit)out|=1<<i
-        }
-        for(const [mask,rows] of groups){
-          if((mask&must)!==must||mask&out)continue;
-          let fatigue=0,stamp=0;
-          for(let i=0;i<7;i++){
-            const on=mask>>i&1;
-            if(on&&prev.runs[i]>=2)fatigue+=(prev.runs[i]===2?4:12)*(1+.3*prev.burden[i]);
-            if(!on&&!prev.runs[i]&&prev.loads[i])fatigue+=2;
-            stamp=stamp*10+(prev.loads[i]+on-Math.floor(mean))*5+(on?prev.runs[i]+1:0)
+        const {rows,runs}=prev.state;
+        for(const {row,next} of rows){
+          const cost=prev.cost+row.price;
+          if(cost+next.best>root.best+slack)continue;
+          let fatigue=0;
+          for(let i=0;i<size;i++){
+            const on=row.mask>>i&1;
+            if(on&&(runs[1]>>i&1))fatigue+=(runs[2]>>i&1?12:size===6?10:4)*(1+.3*prev.burden[i]);
+            if(!on&&!(runs[0]>>i&1)&&(depth||loads[i]))fatigue+=2
           }
-          const n=prev.counts;
-          for(const row of rows){
-            if(!depth&&row.ban)continue;
-            const [a,b,u,v,h,k]=row.links;
-            const repeat=prev.row?prev.row.links.includes(a)||prev.row.links.includes(b):
-              pool.some(t=>t.prev&&row.links.includes(p(t.id,t.prev)));
-            const mate=Math.max(0,(value(n[a])+value(n[b]))/2-(repeat?18:0));
-            const foe=(value(n[u])+value(n[v])+value(n[h])+value(n[k]))/4;
-            let used=rel.splits[row.sig]||0;
-            for(let q=prev;q.row;q=q.prev)if(q.row===row)used++;
-            const variety=(wp*mate+wo*foe-(wp+wo)*Math.min(3,used)*8)/100;
-            seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-            // Only two simultaneous large advantages take priority over
-            // variety. A one-sided gap still competes at the selected weight.
-            const concern=row.risk===1?Math.min(14,wb/2):0;
-            const score=prev.score+row.level+variety-fatigue-concern+seed/4294967296*.05;
-            const risk=prev.risk+(row.risk===2?1:0);
-            options.push({prev,row,score,risk,stamp,first:prev.first||row})
-          }
+          const n=prev.counts,[a,b,u,v,h,k]=row.links;
+          const repeat=prev.row?prev.row.links.includes(a)||prev.row.links.includes(b):
+            pool.some(t=>t.prev&&row.links.includes(p(t.id,t.prev)));
+          const mate=Math.max(0,(value(n[a])+value(n[b]))/2-(repeat?18:0));
+          const foe=(value(n[u])+value(n[v])+value(n[h])+value(n[k]))/4;
+          let used=rel.splits[row.sig]||0;
+          for(let q=prev;q.row;q=q.prev)if(q.row===row)used++;
+          const variety=(wp*mate+wo*foe-(wp+wo)*Math.min(3,used)*8)/100;
+          seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+          const tie=wp+wo?0:Math.min(3,used)*.1;
+          const score=prev.score+row.level+variety-fatigue-tie+seed/4294967296*.05;
+          options.push({prev,row,score,cost,state:next,first:prev.first||row})
         }
       }
+      options.sort((a,b)=>b.score-a.score);
       if(!options.length)return;
-      options.sort(cmp);
       if(depth+1===count)return [{c,teams:options[0].first.teams,insert:false}];
       const seen=new Map();
       beam=[];
       for(const q of options){
-        const n=seen.get(q.stamp)||0;
+        const n=seen.get(q.state)||0;
         if(n>=3)continue;
-        seen.set(q.stamp,n+1);
+        seen.set(q.state,n+1);
         const prev=q.prev;
         q.counts=prev.counts.slice();q.burden=prev.burden.slice();
-        q.loads=prev.loads.slice();q.runs=prev.runs.slice();
         for(const k of q.row.links)q.counts[k]++;
-        for(let i=0;i<7;i++){
-          const on=q.row.mask>>i&1;
-          q.loads[i]+=on;q.runs[i]=on?prev.runs[i]+1:0;
-          if(q.runs[i]>2)q.burden[i]++
-        }
+        for(let i=0;i<size;i++)if(q.state.runs[2]>>i&1)q.burden[i]++;
         beam.push(q);if(beam.length===40)break
       }
     }
@@ -404,6 +445,6 @@ const Planner=(()=>{
     }
     return best
   }
-  return {circle,singles,cyclic,six,seven,lookahead}
+  return {circle,singles,cyclic,six,splitSix,competitive,lookahead}
 })();
 if(typeof module!=='undefined')module.exports=Planner;

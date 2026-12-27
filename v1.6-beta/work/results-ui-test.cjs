@@ -188,6 +188,81 @@ async function groupedSeven(p){
     assert.equal(await p.locator(q+'.standing').first().getAttribute('data-place'),'1')
   }
 }
+const widths=[320,360,390,430,601,768,840,1024,1280];
+async function matchLayout(p){
+  const choices=()=>p.locator('#pref').evaluate(el=>Array.from(el.options).filter(o=>!o.hidden).map(o=>o.text));
+  const mode=(n,v)=>p.selectOption('#cm'+n,v);
+  assert(!(await choices()).includes('单打全循环'));
+  await txt(p,'#formNote','50%');
+  for(const [value,note] of [[0,'不按胜负'],[25,'保守'],[50,'标准'],[75,'积极'],[100,'完整']]){
+    await p.selectOption('#formScale',String(value));await txt(p,'#formNote',note)
+  }
+  await p.selectOption('#formScale','auto');
+  await p.uncheck('#adapt');await txt(p,'#adaptNote','已关闭');
+  await p.check('#adapt');await txt(p,'#adaptNote','势均力敌');
+  for(const width of widths){
+    await p.setViewportSize({width,height:872});
+    const check=await p.evaluate(()=>{
+      const rect=e=>e.getBoundingClientRect(),y=e=>rect(e).top+rect(e).height/2;
+      const bars=[...document.querySelectorAll('.factor')];
+      const first=rect(bars[0].querySelector('input[type=range]'));
+      return bars.every(bar=>{
+        const [name,slider,,field]=bar.children,input=field.querySelector('input'),unit=field.querySelector('span');
+        const range=document.createRange();range.selectNodeContents(name);
+        const label=range.getBoundingClientRect();
+        return Math.abs(label.right-rect(name).right)<1.5&&Math.abs(y(name)-y(input))<1&&
+          Math.abs(y(input)-y(unit))<1&&rect(slider).left===first.left&&rect(slider).right===first.right&&
+          (innerWidth<=600?rect(slider).top>=rect(name).bottom:Math.abs(y(slider)-y(name))<1)&&
+          bar.scrollWidth<=bar.clientWidth+1
+      })
+    });
+    assert.ok(check,'factor alignment '+width);
+    if(width===1280||width===320)await snap(p,'match-'+width,'#factors')
+  }
+  await p.setViewportSize({width:390,height:844});
+  await mode(0,'s');assert.deepEqual((await choices()).sort(),['单打全循环','自由随机'].sort());
+  await p.selectOption('#pref','random');await txt(p,'#preferenceNote','抽签');
+  await p.selectOption('#pref','cycle');await txt(p,'#preferenceNote','每两人');
+  await p.selectOption('#numCourts','2');await mode(1,'s');
+  assert.ok((await choices()).includes('单打全循环'));
+  await p.selectOption('#pref','cycle');await txt(p,'#preferenceNote','合并计算');
+  await mode(0,'d');assert.equal(await p.inputValue('#pref'),'social');
+  assert(!(await choices()).includes('单打全循环'));
+  for(const [key,note] of [['even','50%'],['skill','75%'],['challenge','100%'],['daily','不看自评']]){
+    await p.selectOption('#pref',key);await txt(p,'#formNote',note)
+  }
+  // Deliberately leave the temporary edits unsaved.
+  await p.reload();await visible(p,'nav:live');
+  await p.addStyleTag({content:'#toast{visibility:hidden!important}'})
+}
+async function rankLayout(p){
+  const start=p.viewportSize();
+  for(const width of widths){
+    await p.setViewportSize({width,height:884});
+    const offender=await p.evaluate(()=>{
+      const rect=e=>e.getBoundingClientRect();
+      const middle=e=>{const r=document.createRange();r.selectNodeContents(e);
+        const b=r.getBoundingClientRect();return b.left+b.width/2};
+      for(const group of document.querySelectorAll('.rankGroup')){
+        const [head,...rows]=group.querySelectorAll('.rankLine');
+        let fields=null;
+        for(const row of rows){
+          for(const i of [0,2,3])if(Math.abs(middle(head.children[i])-middle(row.children[i]))>1)return 'column '+i;
+          if(rect(head.children[1]).left!==rect(row.children[1]).left)return 'name';
+          if(!row.querySelector('.rankMeta'))continue;
+          const parts=[...row.querySelectorAll('.rankMeta>span')];
+          if(!fields)fields=parts.map(p=>rect(p).left);
+          for(const [i,p] of parts.entries())if(Math.abs(fields[i]-rect(p).left)>1||p.scrollWidth>p.clientWidth+1)return 'details '+i;
+          if(row.scrollWidth>row.clientWidth+1)return 'row overflow'
+        }
+      }
+      return ''
+    });
+    assert.equal(offender,'',width+'px alignment '+offender);
+    if(width===1024||width===320)await snap(p,'ranks-'+width,'.rankings')
+  }
+  await p.setViewportSize(start)
+}
 async function sample(b){
   const p=await init(b,390);await p.goto(url);
   let stamp=Date.now();
@@ -198,6 +273,7 @@ async function sample(b){
   assert.deepEqual(first.cfg.weights,weights);assert.deepEqual(first.cfg.courts[0].d,['MM','XX']);
   await p.addStyleTag({content:'#toast{visibility:hidden!important}'});
   await tap(p,'nav:settings');await snap(p,'seven-settings','#factors');
+  await matchLayout(p);
   await tap(p,'nav:live');
   for(let j=0;j<18;j++){
     const points=[[21,19],[16,21],[21,14],[21,11],[18,21]][j%5];
@@ -214,7 +290,7 @@ async function sample(b){
   }
   await end(p);await snap(p,'seven-final');const s=await state(p);
   assert.deepEqual(s.players.map(q=>q.games).sort((a,b)=>a-b),[10,10,10,10,10,11,11]);
-  await count(p,'.standing',7);await groupedSeven(p);
+  await count(p,'.standing',7);await groupedSeven(p);await rankLayout(p);
   const meta=await p.locator('.standing').evaluateAll(els=>els.map(el=>[el.querySelector('b').textContent,el.querySelector('.rankMeta').innerText]));
   for(const [name,str] of meta){
     const r=s.players.find(x=>x.name===name);
@@ -233,7 +309,7 @@ async function sample(b){
   await tap(p,'library');await tap(p,'openArchive:0');await visible(p,'resumeActivity');
   assert.equal((await state(p)).endedAt,s.endedAt);await tap(p,'resumeActivity');await tap(p,'confirmed');
   assert.equal((await state(p)).history.length,18);
-  await p.context().close();console.log('PASS seven-person example, 18 games, ranked totals, export, archive and resume')
+  await p.context().close();console.log('PASS seven-person example, 18 games, nine widths, column alignment, form scales, singles options, export, archive and resume')
 }
 // Use actual start/finish events in a local backup to check mixed disciplines,
 // a late gender edit, and the table heading used by a long export.

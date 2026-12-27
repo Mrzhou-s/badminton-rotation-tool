@@ -5,7 +5,7 @@ function rankings(rows,ended=false){
     const detail='已打 '+r.games+' 场 · '+r.w+' 胜 '+r.l+' 负 '+r.d+' 平';
     const note=r.only?'比分未全':!r.rank?'未排名':'';
     const meta=r.ms==null?'':`<span class="rankMeta">
-      <span>单打 ${r.singles}　双打 ${r.games-r.singles}　共 ${r.games} 场</span>
+      <span>单打 ${r.singles}</span><span>双打 ${r.games-r.singles}</span><span>共 ${r.games} 场</span>
       <span>上场 ${duration(r.ms)}</span></span>`;
     return `<details class="standing" data-place="${r.rank}">
       <summary class="rankLine"><span class="rankNo">${r.rank||'—'}</span>

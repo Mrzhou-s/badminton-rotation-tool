@@ -7,7 +7,7 @@ const Match = (()=>{
     skill:[5,5,30,60],challenge:[0,0,35,65]
   };
   const names={social:'普通模式',daily:'日常约球',even:'均衡对抗',skill:'同级竞技',challenge:'动态挑战',
-    custom:'自定义',random:'自由随机',cycle:'单打全循环',legacy:'1.4 换搭档',legacySkill:'1.4 实力均衡'};
+    custom:'自定义',cycle:'单打全循环',random:'自由随机',legacy:'1.4 换搭档',legacySkill:'1.4 实力均衡'};
   const original=c=>c.pref==='legacy'||c.pref==='legacySkill';
   // Reserve the exact slider value. Divide the remaining integer points
   // proportionally, rounding the largest remainders first.
@@ -77,7 +77,7 @@ const Match = (()=>{
     const balance=100/(1+(diff/1.32)**2);
     const dominantBoth=x*y>0&&Math.min(Math.abs(x),Math.abs(y))>=1.5-1e-8;
     const stacked=x*y>0&&offset>=1.5-1e-8&&Math.min(Math.abs(x),Math.abs(y))>=1-1e-8;
-    const risk=dominantBoth?2:stacked||Math.abs(edge)>2.35?1:0;
+    const risk=dominantBoth?2:stacked||Math.abs(edge)>2.000001?1:0;
     return {raw,span,offset,aligned,edge,diff,balance,near:gapScore(span),risk}
   }
   function details(teams,levels,sex){
@@ -104,11 +104,11 @@ const Match = (()=>{
     }
     if(x.singles)return '多场单打 · 相近水平优先';
     if(x.adapt&&x.weights[2]&&x.open.length===1&&x.size===7&&x.open[0].mode==='d')
-      return '七人轮转 · 先均分上场机会，优先避开一边倒的分队';
+      return '七人轮转 · 先均分上场机会，再选对抗接近的分队，兼顾换搭档和对手';
     if(!x.weights[2])return '优先同场水平接近，按选定比例轮换';
     if(!x.weights[3])return '按两边实力和轮换偏好分队，不限制四人等级跨度';
-    if(x.special.high&&x.special.low)return '水平跨度较大 · 优先全员轮搭，调整双方对位';
-    if(x.special.high)return '一人水平突出 · 全员轮搭，优先加强对手';
+    if(x.special.high&&x.special.low)return '水平跨度较大 · 先平衡两边对位，再轮换搭档和对手';
+    if(x.special.high)return '一人水平突出 · 优先加强对手，兼顾换搭档';
     if(x.special.low)return '一人水平相差较大 · 全员轮搭，适当加强搭档';
     if(x.special.duo)return '两位球友水平突出，优先分在两边';
     if(x.open.some(c=>c.mode!=='d'))return '综合排场 · 兼顾项目意愿与水平';
@@ -160,6 +160,25 @@ const Match = (()=>{
     }
     return score+(x.weights[3]? .65*m.balance+.35*m.near : m.balance)
   }
+  // Compare the opposing advantages, not the raw spread of the four grades.
+  // Small differences are indistinguishable; larger ones become progressively
+  // more expensive. The cap keeps a player's turn ahead of the quality bonus.
+  function contest(m,band){
+    const gap=.65*Math.abs(m.edge)+.35*m.diff;
+    const excess=Math.max(0,gap-.5);
+    const prior=band===4?70:band===3?45:0;
+    return Math.min(180,excess*(35+15*excess)+prior)
+  }
+  // There are at most three ways to split a quartet. Compare only legal
+  // splits; a direct rematch after a blowout goes last. Among comparably
+  // competitive options the organizer's weights decide.
+  function bestSplit(list){
+    const price=game=>game.ban?1e5+game.price:game.price;
+    let floor=Infinity,choice;
+    for(const game of list)floor=Math.min(floor,price(game));
+    for(const game of list)if(price(game)<=floor+17&&(!choice||game.score>choice.score))choice=game;
+    return choice
+  }
   function doubles(x,rel,teams,keys,vs,quad,split,again){
     const [p,o,w,z]=localWeights(x,'d',x.learning?teams.flat():null),v=x.double;
     const n1=rel.pairs[keys[0]]||0,n2=rel.pairs[keys[1]]||0;
@@ -171,7 +190,7 @@ const Match = (()=>{
       const meet=(u,v)=>novelty(rel.opps[u<v?u+'-'+v:v+'-'+u]||0);
       rival=(meet(a,c)+meet(a,d)+meet(b,c)+meet(b,d))/4
     }
-    let quality=(p*mate+o*rival)/100,special=0,ban=false,risk=0;
+    let quality=(p*mate+o*rival)/100,special=0,ban=false,risk=0,cost=0;
     if(x.rated){
       const m=details(teams,v,x.sex);
       quality+=(w*m.balance+z*m.near)/100;
@@ -217,6 +236,10 @@ const Match = (()=>{
           quality+=(x.learning?18:18*w/100)*(Math.abs(other-v[id])-Math.abs(other-v[id]-boost[id]))
         }
       }
+      if(x.adapt&&w>0&&(!x.learning||x.learning.ready)){
+        cost=contest(m,x.recent[split]);
+        quality-=cost
+      }
       ban=banned(x,split,ids);
       const previous=x.last[ids[0]];
       if(previous?.sig===split&&ids.every(id=>x.last[id]===previous)){
@@ -225,8 +248,8 @@ const Match = (()=>{
       }
     }
     quality-=(p+o)/100*(Math.min(4,rel.quads[quad]||0)*3+Math.min(3,rel.splits[split]||0)*12);
-    return {quality,special,ban,risk}
+    return {quality,special,ban,risk,cost}
   }
-  return {opening,presets,percentages,requiresGrade,localWeights,single,doubles,banned,names,config,original,extremes,details,compare,gapScore,sig,describe}
+  return {opening,presets,percentages,requiresGrade,localWeights,single,doubles,bestSplit,banned,names,config,original,extremes,details,compare,gapScore,sig,describe}
 })();
 if(typeof module!=='undefined')module.exports=Match;

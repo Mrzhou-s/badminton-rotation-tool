@@ -1,4 +1,5 @@
 'use strict';
+const Match=require('./match');
 // Large rosters use pool indices, never a 32-bit player mask. Candidate
 // generation is separate from scoring so the small and large draws share
 // the same gender, partner, result and preference rules.
@@ -150,15 +151,15 @@ const League=(()=>{
       const [a,b,c,d]=ids.slice().sort((u,v)=>u-v);
       const cacheKey=((((row.c*n+a)*n+b)*n+c)*n+d);
       if(cards.has(cacheKey))return cards.get(cacheKey);
-      let result=null;
+      const splits=[];
       function trySides(p,q){
         if(!p||!q||!rule.d.includes('*')&&!rule.d.includes(code(p.sex,q.sex)))return;
-        const game=split(p,q);
-        if(!result||game.score>result.score)result=game
+        splits.push(split(p,q))
       }
       trySides(partners[a][b],partners[c][d]);
       trySides(partners[a][c],partners[b][d]);
       trySides(partners[a][d],partners[b][c]);
+      const result=Match.bestSplit(splits);
       cards.set(cacheKey,result);
       return result
     }
