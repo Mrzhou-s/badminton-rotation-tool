@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f5f8f5">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="羽毛球多人转排场工具。选择 1.5.3 正式版、支持实时排名和活动结算的 1.6 Beta 或其他历史版本。">
+<meta name="description" content="羽毛球多人转排场工具。选择 1.5.3 正式版、支持自由开赛和固定邀请的 1.6.1 Beta 或其他历史版本。">
 <title>选择版本 · 羽毛球多人转排场工具</title>
 <script>
 (function(){
   // The room code stays in the fragment. Only use known local targets.
   if(location.hash.indexOf('#room=')!==0)return;
   var file='BRT-v1.4.html';
-  if(location.hash.indexOf('#room=B6B-')===0)file='BRT-v1.6-beta.html';
+  if(location.hash.indexOf('#room=B61B-')===0)file='BRT-v1.6.1-beta.html';
+  else if(location.hash.indexOf('#room=B6B-')===0)file='BRT-v1.6-beta.html';
   else if(location.hash.indexOf('#room=B53-')===0)file='BRT-v1.5.3.html';
   else if(location.hash.indexOf('#room=B52-')===0)file='BRT-v1.5.2.html';
   else if(location.hash.indexOf('#room=B51-')===0)file='BRT-v1.5.1.html';
@@ -118,7 +119,7 @@ h1{font-size:25px;margin-bottom:4px}.sub{font-size:13px}
   <p>普通模式兼顾搭档和交手次数，均衡对抗优化七人排场。可选最多连打 4 场。</p>
   <div class="go">4～40 人 · 最多 6 片场<span>打开 1.5.3<svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></span></div>
  </a>
- <a class="entry beta" href="BRT-v1.6-beta.html" data-version="1.6-beta">
+ <a class="entry beta" href="BRT-v1.6.1-beta.html" data-version="1.6.1-beta">
   <svg class="figure" aria-hidden="true" viewBox="0 0 128 114">
     <g transform="rotate(-23 82 40)">
     <rect x="33" y="-21" width="113" height="102" rx="15" fill="#e3f3e9"/>
@@ -127,15 +128,16 @@ h1{font-size:25px;margin-bottom:4px}.sub{font-size:13px}
     </g><use href="#bird" x="64" y="13" width="55" height="55" transform="rotate(28 91 40)"/>
     <path d="M57 71Q66 68 80 58m-11 15 9-5" fill="none" stroke="#ef8b43" stroke-width="2.5" stroke-linecap="round"/>
   </svg>
-  <div class="line"><strong>1.6</strong><span class="tag">Beta 测试版</span></div>
-  <h2>实时排名，打完看战绩</h2>
-  <p>七人局优化对抗，支持手填匹配权重。男女分组排名，结束后可恢复。</p>
-  <div class="go">4～40 人 · 最多 6 片场<span>打开 1.6 Beta<svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></span></div>
+  <div class="line"><strong>1.6.1</strong><span class="tag">Beta 测试版</span></div>
+  <h2>自由开赛，原链接续房</h2>
+  <p>提前打、回头补，退场后重新均衡。电脑开房，手机一起排赛记分。</p>
+  <div class="go">4～40 人 · 最多 6 片场<span>打开 1.6.1 Beta<svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></span></div>
  </a>
 </div>
 <section>
  <div class="earlier"><h2>历史版本</h2><small>可继续使用原存档</small></div>
  <div class="other">
+  <a class="link" href="BRT-v1.6-beta.html" data-version="1.6-beta"><span class="id">1.6</span><div><h3>1.6 Beta · 分组排名</h3><p>七人对抗、手填权重和活动结算。继续原测试版的活动。</p></div><svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
   <a class="link" href="BRT-v1.5.2.html" data-version="1.5.2"><span class="id">1.5.2</span><div><h3>六人混双 · 均匀轮搭</h3><p>优先均分搭档次数，支持按百分比调节匹配权重。</p></div><svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
   <a class="link" href="BRT-v1.5.1.html" data-version="1.5.1"><span class="id">1.5.1</span><div><h3>日常约球 · 免评级</h3><p>4～40 人，先轮搭再按赛果调整，支持只记胜方。</p></div><svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
   <a class="link" href="BRT-v1.5-beta.html" data-version="1.5-beta"><span class="id">1.5</span><div><h3>1.5 Beta · 智能排场</h3><p>4～40 人，六场双打、单打全循环和评级匹配。</p></div><svg class="arrow" aria-hidden="true"><use href="#arrow"/></svg></a>
