@@ -1,0 +1,99 @@
+/* Schedules share compact rows on the organizer and room screens. */
+.agenda,.agendaTop,.agendaSwitch,.roundBox{min-width:0}
+.agendaTop,.agendaBar,.fixtureInfo,.fixtureOps,.agendaSwitch button,.progressCount,.matchState{display:flex;align-items:center;gap:8px}
+.agendaTop,.agendaBar{justify-content:space-between;flex-wrap:wrap}
+.agendaTop{gap:12px}
+.agendaSwitch{flex:auto;max-width:450px;background:#e2eee7;padding:4px;border-radius:13px}
+.agendaSwitch button{justify-content:center;min-height:38px;font-size:15px;gap:7px;padding:7px 9px;border-radius:10px}
+.agendaSwitch .ic{width:17px;height:17px}
+.agendaSwitch button.on{color:var(--forest);box-shadow:0 2px 6px #123c2b12}
+.planTools select,.planTools .btn,.roomTools select{width:auto;margin:0;min-height:37px;height:37px;font-size:14px;padding-block:5px}
+.planTools .ico{height:37px;width:37px}
+.agendaBar{font-size:13px;color:#586e64;margin:0 2px;gap:6px}
+.progressCount{gap:3px;color:var(--green);font-weight:600;min-height:32px;padding:2px 7px 2px 0}
+.progressCount .ic,.matchState .ic{width:15px;height:15px}
+.agendaBar .link{font-size:13px}
+.roundBox{scroll-margin-top:90px;overflow-wrap:anywhere}
+.roundBox .roundhead{flex-wrap:wrap;gap:9px;margin-bottom:10px}
+.roundBox .roundhead h3{font-size:17px;gap:9px}
+.roundBox.now{border:1px solid #7cbea2;box-shadow:0 3px 10px #1d70430a}
+.roundBox.now h3{color:var(--forest)}
+.fixture{border-top:1px solid #e4eee8;padding:15px 0;display:grid;grid-template-columns:minmax(175px,0.85fr) minmax(220px,1.8fr) auto;align-items:center;gap:9px 22px}
+.fixture:last-child{padding-bottom:1px}
+.fixtureInfo{flex-wrap:wrap;gap:5px 9px;font-size:13px;color:#5e786b}
+.fixtureInfo b{color:var(--ink);font-size:14px}
+.fixtureInfo small{font-variant-numeric:tabular-nums;font-size:12px}
+.matchState{font-size:12px;gap:2px;background:#f0f4f2;color:#52675e;border-radius:6px;padding:4px 7px;font-weight:600;white-space:nowrap}
+.fixture.live .matchState,.fixture.hold .matchState{background:#fff0de;color:#9d4c13}
+.fixture.done .matchState,.fixture.ready .matchState{background:#e5f6ed;color:#066a46}
+.fixtureTeams{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;font-size:16px;font-weight:600;line-height:1.6;overflow-wrap:anywhere}
+.fixtureTeams span:first-child{text-align:right}
+.fixtureTeams b{font-size:13px;letter-spacing:.04em;color:#748b81;white-space:nowrap}
+.fixtureTeams .scored{color:#05724a;letter-spacing:0;font-size:17px}
+.now .fixtureTeams{font-size:18px}
+.fixtureOps{justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.fixtureOps .btn{min-height:38px}
+.fixtureOps .link,.fixtureNote .link{font-size:13px;min-height:33px}
+.fixtureOps .ico{width:35px;height:35px;background:#f3f8f5}
+.fixtureBench,.fixtureNote{font-size:13px;line-height:1.65;color:#5e746a}
+.fixtureBench{background:#f3f8f5;padding:9px 12px;border-radius:9px}
+.fixtureBench b{margin-right:6px;color:#436152}
+.fixtureNote{margin-top:8px}
+.fixtureNote .link{color:#526f63;font-weight:500}
+.playedBox .historyRest{margin:-9px 0 9px}
+.playedBox .historyRest summary{padding:4px 0}
+.playedBox .fixtureTeams{color:#425c51}
+.playedBox .fixtureOps .link{font-weight:500}
+.roundBox .info{margin-top:10px}
+.roundBox .historyRest:last-child{margin-bottom:0}
+@media(max-width:900px){
+  .fixture{grid-template-columns:minmax(0,1fr) auto;gap:8px 14px}
+  .fixtureInfo{grid-column:1/-1}
+  .fixtureTeams{gap:9px}
+  .fixtureInfo small{margin-left:auto}
+}
+@media(max-width:610px){
+  .agendaSwitch{max-width:none;flex-basis:100%}
+  .planTools{margin-left:auto}
+  .fixtureTeams{width:100%;font-size:16px;gap:10px}
+  .fixture{grid-template-columns:minmax(0,1fr);gap:11px}
+  .fixtureOps{justify-content:flex-end}
+  .fixtureOps .btn{flex:1;min-height:40px}
+  .fixtureOps:has(>.ico:only-child){position:absolute;right:0;top:9px}
+  .fixture:has(.fixtureOps>.ico:only-child){position:relative}
+  .fixture:has(.fixtureOps>.ico:only-child) .fixtureInfo{padding-right:38px}
+  .fixtureOps .link{padding:0 3px}
+  .agendaTop{gap:10px}
+  .agenda{gap:11px}
+  .roundBox{scroll-margin-top:74px}
+  .now .fixtureTeams{font-size:17px}
+  .playedBox .fixture{gap:6px}
+  .playedBox .fixture .fixtureOps{gap:12px}
+  .playedBox .historyRest summary{font-size:12px}
+  .playedBox .fixtureInfo small{width:100%}
+  .fixtureInfo{gap:5px 7px}
+  .fixtureInfo b{font-size:14px}
+}
+@media(max-width:365px){
+  .agendaSwitch button{font-size:14px;gap:5px;padding:6px}
+  .roundBox{padding:13px}
+  .roundBox .btn.small{padding:7px 9px}
+  .roundBox .roundhead h3{font-size:16px}
+  .fixtureOps .btn{font-size:13px;gap:5px}
+  .fixtureTeams{gap:7px}
+  .fixtureTeams .scored{font-size:15px}
+}
+
+.agendaBar{position:sticky;top:0;z-index:3;margin:0;padding:3px 9px;background:#f4f7f6f7;border-radius:10px;border:1px solid #e1ebe6}
+.agendaBar>.row:last-child{gap:12px}
+.agendaBar .link{min-height:35px}
+.seriesDone{display:flex;align-items:center;gap:12px;background:#e1f5e9;color:#046541;padding:13px 16px;border-radius:12px}
+.seriesDone .ic{width:23px;height:23px}
+.seriesDone small{display:block;color:#456d5c;margin-top:2px}
+@media(max-width:390px){
+ .agendaBar{padding:3px 6px;font-size:12px}
+ .agendaBar>.row:last-child{gap:8px}
+ .agendaBar .link{gap:3px}
+ .agendaBar button .ic{width:14px}
+ .agendaBar [data-act="agendaJump:now"] .ic{display:none}
+}
