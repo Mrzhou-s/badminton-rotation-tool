@@ -2,8 +2,9 @@
 // Run after building the individual HTML files. This tool only reads the
 // version archives and writes to an isolated staging directory.
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const {withVersionNav}=require('./version-nav.cjs');
 const root=path.resolve(__dirname,'..');
-const stage=path.join(root,'v1.6.2-beta/work/output/site');
+const stage=path.join(root,'v1.6.3-beta/work/output/site');
 const file=v=>'BRT-v'+v+'.html';
 const versions=[
   ['1.3','赛程协作','切换当前和全部对阵，房主可开放记分与管理。'],
@@ -40,14 +41,18 @@ function archived(v){
 function build(){
   fs.mkdirSync(path.join(stage,'versions'),{recursive:true});
   for(const [v] of versions){
-    fs.writeFileSync(path.join(stage,'versions',file(v)),archived(v));
+    fs.writeFileSync(path.join(stage,'versions',file(v)),withVersionNav(archived(v),v,'../'));
     if(v.startsWith('1.2')||v==='1.3')fs.writeFileSync(path.join(stage,file(v)),landing(v))
   }
-  for(const v of ['1.4','1.5-beta','1.5.1','1.5.2','1.5.3','1.6-beta','1.6.1-beta','1.6.2-beta'])fs.copyFileSync(source(v),path.join(stage,file(v)));
+  const direct=['1.4','1.5-beta','1.5.1','1.5.2','1.5.3','1.6-beta','1.6.1-beta','1.6.2-beta','1.6.3-beta'];
+  for(const v of direct){
+    const html=fs.readFileSync(source(v),'utf8');
+    fs.writeFileSync(path.join(stage,file(v)),withVersionNav(html,v,'./'))
+  }
   fs.writeFileSync(path.join(stage,'index.html'),landing(''));
   fs.copyFileSync(path.join(root,'LICENSE'),path.join(stage,'LICENSE'));
   fs.writeFileSync(path.join(stage,'.nojekyll'),'');
-  console.log('Built version selector, 3 legacy entrances and 13 apps.')
+  console.log('Built version selector, 3 legacy entrances and '+(direct.length+versions.length)+' apps.')
 }
 if(require.main===module)build();
 module.exports={versions,file,root,stage,source,build};

@@ -1,0 +1,30 @@
+.schedulePulse,.fixtureFilters,.timerFields,.choiceBox label,.fxDetails summary{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.schedulePulse{font-size:13px;color:var(--forest);margin:3px 0}.schedulePulse:empty{display:none}
+.schedulePulse .link{font-size:13px;min-height:30px}.schedulePulse b{background:#e4f6eb;border-radius:9px;padding:5px 9px}
+.fixtureFilters{gap:4px}.fixtureFilters button{font-size:14px;color:#52675e;min-height:37px;padding:6px 14px;border:1px solid #deeae3;border-radius:20px;background:white;overflow-wrap:anywhere}
+.fixtureFilters [aria-pressed=true]{background:var(--forest);border-color:var(--forest);color:#fff}
+.fixture.deferred .matchState{color:#965209;background:#fff3db}
+.reviewPanel{padding:10px 15px}.reviewPanel .link{font-size:13px}
+.fxDetails{min-width:0;border:none;background:none}.fxDetails summary{min-height:40px;cursor:pointer;font-size:14px;font-weight:650;color:var(--forest);line-height:1.55;padding:7px 8px;flex-wrap:nowrap;background:none}
+.fxDetails summary:after{flex:none;margin-left:6px}.fxDetails[open]{width:100%}.fxDetails small{display:block;margin:10px 0}
+.reviewPanel .spread{align-items:flex-start;gap:5px}.reviewPanel .link{min-height:40px}.reviewPanel .fxDetails[open]{flex-basis:100%}
+.forecastGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.forecastGrid div{background:#eff7f2;border-radius:10px;padding:9px 10px;display:grid;gap:6px;color:#537269;font-size:13px}
+.forecastGrid b{font-size:17px;color:var(--forest)}
+.timerFields{margin-top:5px}.timerFields input{margin:0;width:6em;flex:1;min-width:48px}
+.choiceBox{background:#eff7f2;border-radius:12px;padding:12px;display:grid;gap:8px}
+.choiceBox label{margin:0;display:flex;flex-flow:row nowrap;min-height:30px;line-height:1.45;color:var(--ink)}
+.choiceBox label input,.choiceBox input[type=radio]{width:19px;height:19px;min-height:0;margin:0;flex:none;accent-color:var(--green)}
+.repairError{display:block;margin-top:6px;color:#985622}
+@media(max-width:530px){.fixtureFilters{gap:4px}.fixtureFilters button{flex:auto;font-size:13px;padding:5px 6px}.reviewPanel{padding:8px 12px}.forecastGrid div{font-size:12px;padding:8px 6px}.fixtureOps .btn{min-height:40px}.choiceBox{padding:10px}}
+@media(max-width:365px){.forecastGrid{grid-template-columns:1fr 1fr}.fixtureFilters button{padding:4px;font-size:12px}.fixtureFilters{gap:2px}}
+
+.matrixSummary .matrixLine{display:flex;justify-content:space-between;align-items:baseline;gap:3px 16px;flex-wrap:wrap;padding:3px 0}
+.matrixLine small{font-size:12px;font-variant-numeric:tabular-nums}
+.fixture.hold .matchState{background:#fff0df;color:#8a4105}
+.readyShortcut{display:flex;flex-wrap:wrap;gap:5px 10px;align-items:center}
+.readyShortcut .link{white-space:normal;text-align:left;padding:3px 0}
+
+.agendaMeter{position:sticky;top:0;z-index:3}.agendaMeter .agendaBar{position:static;margin:0;border-radius:10px 10px 0 0}
+.agendaProgress{background:#dfede6;overflow:hidden;height:4px;border-radius:0 0 10px 10px}
+.agendaProgress span{display:block;height:100%;background:#0e946d;border-radius:0 5px 5px 0}

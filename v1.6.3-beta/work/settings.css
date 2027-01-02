@@ -1,0 +1,123 @@
+/* Compact rule editor, shared by local activities and room managers. */
+.rulePage{max-width:1030px;margin:0 auto;padding-bottom:106px}
+.rulePage .ruleHeading,.ruleForm .ruleHead,.ruleTitle,.ruleTools,.ruleCount,.ruleForm h3,.ruleForm .ruleLine,.ruleFold>summary{display:flex;align-items:center;gap:10px}
+.ruleHeading,.ruleTitle,.ruleHead,.ruleForm .ruleLine{justify-content:space-between}
+.ruleHeading h1{font-size:22px;line-height:1.3;margin:0}
+.ruleHeading .link{font-size:13px}
+.ruleForm{min-width:0;--dim:#536e63;--stroke:#dfeae4}
+.ruleGrid{display:grid;grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);gap:18px;align-items:start}
+.ruleColumn{display:grid;gap:12px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.ruleTitle{margin:6px 0 12px;position:relative}
+.ruleTitle label{display:flex;align-items:center;color:#568574;position:relative;min-width:0;flex:1}
+.ruleTitle input{box-shadow:none;background:transparent;border:1px solid transparent;padding:3px 28px 3px 0;font-size:16px;font-weight:600;color:#315d4b;height:40px;min-width:0;text-overflow:ellipsis}
+.ruleName{position:absolute;width:1px;height:1px;clip:rect(0,0,0,0)}
+.ruleTitle input:focus{background:white;border-color:var(--green);padding-left:6px}
+.ruleTitle label .ic{position:absolute;right:6px;width:16px;pointer-events:none}
+.ruleForm .ruleMenu{z-index:4;position:relative;background:none;overflow:visible;border:0}
+.ruleMenu summary{background:#fff;display:grid;place-items:center;width:42px;height:39px;border-radius:12px;padding:0;border:1px solid var(--stroke)}
+.ruleMenu summary:after,.ruleFold>summary:after,.ruleForm .factors.ruleFold>summary:after{display:none}
+.ruleMenu>div{position:absolute;top:calc(100% + 6px);right:0;background:white;min-width:152px;box-shadow:0 10px 30px #143b2a20;border:1px solid var(--stroke);padding:5px 14px;border-radius:14px}
+.ruleMenu button{display:flex;width:100%;justify-content:flex-start;padding-block:13px}
+.ruleForm .ruleCard{min-width:0;background:#fff;border:1px solid var(--stroke);box-shadow:0 2px 7px #0a382606;border-radius:18px;padding:0 18px}
+.ruleForm h3{font-size:16px;line-height:1.35;gap:7px;font-weight:700;margin:0;color:#123b2d}
+.ruleForm h3 .ic{color:var(--green);width:18px;height:18px}
+.ruleHead{min-height:56px}
+.ruleCount{gap:3px;flex:none}
+.ruleStep{background:#eaf6f0;display:grid;place-items:center;width:36px;height:36px;border-radius:11px;color:var(--green);padding:0}
+.ruleStep:disabled{opacity:.45}
+.ruleStep .ic{width:16px}
+.ruleForm .ruleCount select{width:58px;min-height:38px;text-align:center;text-align-last:center;background:none;border:none;box-shadow:none;padding:0;appearance:none;-webkit-appearance:none;font-weight:700;font-size:15px}
+.ruleTools{flex-wrap:wrap;gap:4px 16px;border-top:1px solid var(--stroke);padding:6px 0}
+.ruleTools .link,.ruleTools .check{font-size:13px;min-height:34px}
+.ruleTools .link:last-child{margin-left:auto}
+.ruleForm .courtEdit{padding:0;border:0;border-radius:0;border-top:1px solid var(--stroke);background:none;gap:0}
+.ruleForm .courtEdit>.stack{gap:0}
+.ruleForm .courtEdit h3,.ruleForm .ruleLine,.ruleForm .courtEdit>.spread{color:#344f45;font-weight:550;font-size:14px;line-height:1.45;min-height:45px;margin:0}
+.ruleForm .courtEdit>.spread>div{flex:1;max-width:70%}
+.ruleForm .ruleLine>span:first-child{flex-shrink:0}
+.ruleForm .ruleLine select,.ruleForm .courtEdit select,.ruleForm .ruleLine input[type=number]{padding:6px 22px 6px 3px;font-size:14px;font-weight:600;color:#096946;min-height:41px;height:auto;border:1px solid transparent;box-shadow:none;background-color:transparent;text-align:right;text-align-last:right;max-width:70%;width:auto;min-width:0;flex:1}
+.ruleForm .courtEdit>.spread select{width:100%;max-width:none}
+.ruleForm .ruleLine input[type=number]{max-width:88px;padding:5px 8px;border-color:var(--stroke)}
+.ruleForm .ruleLine select:focus,.ruleForm .courtEdit select:focus{border-color:#409d78}
+.ruleForm .courtEdit details{margin-bottom:12px}
+.ruleForm .courtEdit details>div{padding:8px 10px}
+.ruleForm .matchSelect{display:block;padding-top:15px}
+.goalList{display:grid;gap:6px;margin-top:12px}
+.ruleOption{display:flex;text-align:left;align-items:center;gap:12px;border:1px solid #e4ede8;border-radius:13px;background:#fff;padding:11px 12px;line-height:1.4;color:#1a382e;width:100%}
+.ruleOption b{display:block;font-size:15px;line-height:1.3}
+.ruleForm .ruleOption small{display:block;padding:0;color:var(--dim);font-size:13px;margin:3px 0 0;line-height:1.45}
+.ruleOption[aria-pressed=true]{background:#eef9f3;border-color:#70bd9e;color:#006444}
+.pickDot{width:18px;height:18px;border:1.5px solid #b0c6bc;border-radius:50%;flex:none;background:#fff}
+.ruleOption[aria-pressed=true] .pickDot{border:5px solid var(--green)}
+.ruleForm .ruleFold:not(.ruleCard){border:0;box-shadow:none;background:transparent;border-radius:0;padding:0;margin:0}
+.ruleForm .ruleFold>summary{padding:0;background:transparent;min-height:51px;line-height:1.4;border:none;position:static;gap:8px;font-size:14px;color:#1b4336}
+.ruleForm .ruleFold>summary b{font-weight:650;white-space:nowrap}
+.ruleFold>summary span{font-size:13px;color:var(--dim);font-weight:500;margin-left:auto;text-align:right}
+.ruleFold>summary>.ic{width:17px;height:17px;color:var(--green);flex:none}
+.ruleFold[open]>summary>.ic{transform:rotate(180deg)}
+.ruleForm .matchSelect .ruleFold>summary{justify-content:space-between;color:var(--green);font-size:13px;min-height:43px}
+.ruleForm .matchSelect #factors>summary{min-height:46px;padding:0 12px;border-radius:12px;background:#f3f8f5;margin:2px 0 10px}
+.ruleForm #advancedLabel{color:inherit;font-weight:600;margin:0}
+.ruleCard>.ruleLine,.ruleForm #jumpRow,.ruleForm #ruleSource{border-top:1px solid var(--stroke);min-height:50px}
+.ruleForm .ruleBody{padding:0 0 14px;min-width:0}
+.ruleForm .actions.ruleBody{gap:8px}
+.ruleForm small,.ruleForm .modeNote{display:block;font-size:13px;line-height:1.55;font-weight:400;color:var(--dim);padding:0 0 10px;margin:0}
+.ruleForm small:empty,.ruleForm #ratingInfoBox:empty{display:none}
+#ruleTip,#prefChange{color:#95510a}
+#moreGoals{display:flex;gap:8px;flex-wrap:wrap;padding:0 0 12px}
+#moreGoals button{padding:9px 14px;min-height:40px;border-radius:10px;background:#f0f5f2;color:#23513e;font-size:14px}
+#moreGoals [aria-pressed=true]{background:var(--green);color:#fff}
+.ruleForm #smartControls{display:grid;gap:7px}
+.ruleForm #smartControls label:not(.check){gap:5px}
+.ruleForm #fours .factor{grid-template-columns:8.8em minmax(35px,1fr) 74px;align-items:center;gap:8px}
+.ruleForm #fours .factor>span{width:max-content;text-align-last:left;white-space:nowrap;font-size:14px}
+.ruleForm #fours .factor input[type=range]{min-width:0;max-width:100%}
+.ruleForm #fours .spread small{padding:0}
+.ruleForm #weightHint.weightError{color:#aa3118}
+.ruleSave{position:fixed;z-index:4;bottom:0;left:0;right:0;display:flex;justify-content:center;padding:12px 16px calc(12px + var(--safe));background:#fffffffa;border-top:1px solid var(--stroke,#dfeae4);box-shadow:0 -5px 18px #1e513405}
+.ruleSave .btn{width:min(100%,510px);min-height:46px}
+.guestConfig .ruleGrid{grid-template-columns:minmax(0,1fr);gap:10px}
+.guestConfig .ruleCard{padding-left:12px;padding-right:12px}
+@media(max-width:840px){
+  .rulePage{padding-bottom:140px;max-width:610px}
+  .ruleHeading h1{font-size:19px}
+  .rulePage .ruleTitle{margin:1px 0 8px}
+  .ruleSave{bottom:calc(63px + var(--safe));padding:8px 14px}
+  .ruleSave .btn{min-height:43px}
+  .ruleGrid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .ruleColumn{gap:10px}
+  .ruleForm .ruleCard{padding-left:14px;padding-right:14px;border-radius:16px}
+  .ruleForm .matchSelect{padding-top:12px}
+  .ruleForm .ruleHead{min-height:52px}
+  .ruleForm .courtEdit h3,.ruleForm .ruleLine,.ruleForm .courtEdit>.spread{min-height:42px}
+  .ruleForm .ruleOption{padding:9px 11px;gap:10px}
+  .ruleForm .ruleFold>summary{min-height:48px}
+  .goalList{margin-top:10px}
+  .ruleForm .courtEdit .two{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+  .ruleForm #fours .factor{grid-template-columns:minmax(0,1fr) 70px;gap:0 10px}
+}
+@media(max-width:380px){
+  .ruleForm .ruleCard{padding-inline:10px}
+  .ruleForm .ruleOption{gap:8px;padding:8px}
+  .ruleForm .ruleOption small,.ruleForm .ruleFold>summary span{font-size:12px}
+  .ruleForm .ruleLine select,.ruleForm .courtEdit select{padding-right:17px;font-size:13px}
+  .ruleCount{gap:0}
+}
+
+.quickGoals{display:grid;gap:7px;font-size:14px;min-width:0}
+.quickGoals small{color:#516e63;line-height:1.45}
+.quickOptions{display:flex;gap:4px;background:#eff5f2;border-radius:12px;padding:4px;flex-wrap:wrap}
+.quickOptions button{min-height:38px;flex:auto;color:#32584a;background:transparent;font-size:14px;font-weight:600;line-height:1.35;padding:7px;border-radius:9px}
+.quickOptions button[aria-pressed=true]{color:#fff;background:#087455}
+.quickGoals .ruleLine{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#406051}
+.quickGoals select{width:auto;max-width:74%;min-width:0;min-height:38px;font-size:14px}
+@media(max-width:380px){.quickOptions button{font-size:13px;padding:5px 2px}.quickGoals select{font-size:13px}}
+
+#planProgress{width:100%;height:12px;accent-color:#087455}
+.ruleForm :is(input,select,button,summary){scroll-margin-block:94px 144px}
+.ruleMenu>summary{cursor:pointer}
+.ruleMenu>summary::-webkit-details-marker,.ruleFold>summary::-webkit-details-marker{display:none}
+.ruleForm .ruleCard button:focus-visible,.quickOptions button:focus-visible{outline:2px solid #067e5a;outline-offset:2px}
+#homeMatching:not(:empty){margin-top:10px}
