@@ -1029,11 +1029,48 @@ dialog{max-width:100vw;background:#fff}
 #doubles-9:checked~.pickRound label[for="doubles-9"]{background:#087953;color:white;border-color:#087953}
 #tab-doubles:checked~.doubles{display:block}#tab-doubles:checked~.chooseLite label[for="tab-doubles"]{background:#e6f6ec;color:#087953;border-color:#0a9061}
 
+/* Shared by the hosted archives and their simple, script-free view. */
+.brt-product{display:flex;align-items:center;white-space:nowrap}
+.brt-product .brand{text-align:left;line-height:1.25}
+.brt-product small{display:block;margin-top:2px;font:600 11px/1.2 Arial,sans-serif;letter-spacing:.15px;color:#46705e}
+.brt-product small.brt-beta{color:#975017}
+.brt-switch,#boot a.brt-switch{
+  display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
+  margin-left:14px;padding:0 11px;min-height:36px;border-radius:10px;
+  color:#076746;background:#e6f5ed;font-size:13px;font-weight:650;
+  line-height:1.3;text-decoration:none;white-space:nowrap
+}
+.brt-switch svg{width:16px;height:16px;margin-right:5px}
+.brt-switch:focus-visible{outline:3px solid #197c5e;outline-offset:2px}
+@media(hover:hover){.brt-switch:hover{background:#cdebdc}}
+.brt-switch:active{background:#c1e6d5}
+#boot .lightBrand{flex-wrap:wrap;line-height:1.25}
+#boot .lightBrand small{display:block;margin:2px 0 0;text-align:center;line-height:1.5}
+#boot a.brt-switch{margin-left:auto}
+#boot a.brt-switch svg{margin-right:5px}
+@media(max-width:560px),(min-width:841px) and (max-width:1030px){
+  .brt-product .brt-switch{font-size:12px;margin-left:9px;padding:0 9px}
+}
+@media(max-width:385px),(min-width:841px) and (max-width:930px){
+  .brt-product .brt-switch svg{display:none}
+  .brt-product .brt-switch{margin-left:7px;padding:0 7px}
+}
+@media(min-width:841px) and (max-width:930px){
+  .brt-product+nav{gap:5px}
+  .brt-product+nav .navbtn{margin:0;padding:0 2px;gap:5px}
+}
+@media(max-width:355px){
+  .hd .brt-product .brand{font-size:15px;gap:5px}
+  .brt-product .logo{width:24px;height:24px}
+  .brt-product~.tools [data-act=library] .ic{display:none}
+}
+@media(max-width:319px){.hd .brt-product .brand{font-size:14px}.brt-product .logo{width:22px}}
+
 </style>
 </head>
 <body>
 <section id="boot">
- <div class="lightBrand"><svg width="27" height="27" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#07855b"/><path fill="white" d="M6 23l10 10 18-15-12-12ZM5 25a7 7 0 0 0 9 9Z"/><path d="M9 20l11 10m-8-5 16-14" stroke="#07855b" stroke-width="1.6"/></svg>羽球轮转助手<small>1.3 简易版</small></div>
+ <div class="lightBrand"><svg width="27" height="27" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#07855b"/><path fill="white" d="M6 23l10 10 18-15-12-12ZM5 25a7 7 0 0 0 9 9Z"/><path d="M9 20l11 10m-8-5 16-14" stroke="#07855b" stroke-width="1.6"/></svg><span>羽球轮转助手<small>1.3 简易版</small></span><a class="brt-switch" href="https://mrzhou-s.github.io/badminton-rotation-tool/" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-4-4m4 14H4l4 4"/></svg>切换版本</a></div>
  <div id="bootTips">
   <div class="statusInfo">
    <h2 id="failure">今天谁来打球？</h2>
@@ -1537,8 +1574,13 @@ var t=Math.max(0,Math.floor(ms/1e3)),m=Math.floor(t/60);if(!detail)return m>=60?
 FX:"女双 vs 混双",MF:"男双 vs 女双"};var singles={"*":"自由单打",M:"男单",F:"女单",X:"男女混单"};var cmodes={d:"双打",s:"单打",a:"自动分配",off:"关闭"};var comboNames={"*":"自由双打",MM:"纯男双",FF:"纯女双",XX:"仅混双","MM,XX":"混双＋男双","FF,XX":"混双＋女双",custom:"自定义组合"};var dname=d=>comboNames[d.slice().sort().join(",")]||"自定义组合";var cname=c=>c.mode==="d"?dname(c.d):c.mode==="s"?singles[c.s]:cmodes[c.mode]
 ;var tabs=[["live","现场","现场控制台"],["players","球员","球员管理"],["schedule","赛程","赛程"],["stats","统计","统计"],["settings","设置","活动设置"]];function nav(m){return tabs.map(([a,b,c])=>`<button data-act="nav:${a}" class="navbtn ${page===a?"active":""}" ${page===a?'aria-current="page"':""}>${ic(a)}${m?b:c}</button>`).join("")}
 var logo=`<svg viewBox="0 0 40 40" class="logo" aria-hidden="true"><rect x="1" y="1" width="38" height="38" rx="11" fill="#078459"/><g transform="translate(12 27) rotate(44)"><path d="M-5-2-10-20q3-2 6 0 4-3 8 0 3-2 6 0L5-2Z" fill="#fff"/><path d="m-4-20 2 17m6-17L2-3M-8-12H8M-6-5H6" stroke="#078459" stroke-width="1.15" fill="none"/><path d="M-5 0h10a5 5 0 01-10 0" fill="#f9cc6c"/></g></svg>`
-;function head(){var homePage=page==="home"
-;$("#top").innerHTML=`<div class="hd"><button class="brand" data-act="home" title="回到名单首页">${logo}羽球轮转助手${homePage?'<small class="version">1.3</small>':""}</button>${homePage?"":`<nav>${nav(false)}</nav>`}<div class="tools">${unsafe||homePage?"":`<span class="saved row">${ic("saved")}已保存</span>`}${icon("help","使用帮助","help")}${btn("library","我的活动","folder","small")}</div></div>`
+;
+document.addEventListener("click",function(event){
+  var a=event.target.closest("a.brt-switch,a[data-brt-versions]");
+  if(a)a.target=Rooms.hosting()?"_blank":"_self";
+});
+function head(){var homePage=page==="home"
+;$("#top").innerHTML=`<div class="hd"><div class="brt-product"><button class="brand" data-act="home" title="回到名单首页">${logo}<span>羽球轮转助手<small>1.3</small></span></button><a class="brt-switch" href="${location.protocol==="file:"?"https://mrzhou-s.github.io/badminton-rotation-tool/":"../"}" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-4-4m4 14H4l4 4"/></svg>切换版本</a></div>${homePage?"":`<nav>${nav(false)}</nav>`}<div class="tools">${unsafe||homePage?"":`<span class="saved row">${ic("saved")}已保存</span>`}${icon("help","使用帮助","help")}${btn("library","我的活动","folder","small")}</div></div>`
 ;$("#mobile").innerHTML=homePage?"":nav(true);$("#banner").innerHTML=unsafe?info(esc(storageMsg)+(hasActivity()?link("backup","导出当前活动","export"):""),"att"):""}
 var art=`<svg viewBox="0 0 690 168" preserveAspectRatio="xMaxYMid meet" aria-hidden="true" class="heroArt">\n <defs>\n <linearGradient id="rFrame" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#32a875"/><stop offset=".3" stop-color="#14855c"/><stop offset="1" stop-color="#034b3d"/></linearGradient>\n <linearGradient id="feather" x1="0" y1="0" x2=".5" y2="1"><stop stop-color="#fff"/><stop offset=".62" stop-color="#f4fffa"/><stop offset="1" stop-color="#abdecd"/></linearGradient>\n <linearGradient id="cork" x1="0" y1=".4" x2="1" y2=".5"><stop stop-color="#cde1cf"/><stop offset=".6" stop-color="#fffef3"/><stop offset="1" stop-color="#a7d3c5"/></linearGradient>\n <pattern id="cord" width="10" height="11" patternUnits="userSpaceOnUse"><path d="M0 0H10V11H0Z" stroke="#fff" stroke-width="1" fill="none"/></pattern>\n <pattern id="dots" width="11" height="11" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#39a37b" opacity=".33"/></pattern>\n </defs>\n <path d="M-22 285Q317 160 608-74H740V285" fill="#4bc88d" opacity=".16"/>\n <path d="M15 240Q434 140 698-45H740V240" fill="#198e64" opacity=".11"/>\n <path d="M565 264L700 45V265" fill="#119864" opacity=".12"/>\n <path d="M54 130C250 162 352 30 476 16M130 143C282 136 299 98 335 87" fill="none" stroke="#fff" stroke-width="1.7" opacity=".77"/>\n <path d="M165 154C230 155 312 113 350 86M352 100C300 145 226 165 203 165" fill="none" stroke="#fff" opacity=".5"/>\n <path d="M179 5h125v48H179zm406 82h115v88H585z" fill="url(#dots)"/>\n <g class="racket" transform="translate(563 76) rotate(38)">\n <path d="M0 83V260" stroke="#0a5444" stroke-width="9"/><path d="M1 84V245" stroke="#63c098" stroke-width="3"/>\n <path d="M0 83V104" stroke="#ff8d46" stroke-width="10"/>\n <ellipse cy="1" rx="77" ry="101" fill="url(#cord)" stroke="#034a3b" stroke-width="10"/>\n <ellipse cy="-1" rx="78" ry="101" fill="#62c595" fill-opacity=".14" stroke="url(#rFrame)" stroke-width="7"/>\n <ellipse cy="-1" rx="72" ry="95" fill="none" stroke="#e3ffe4" stroke-width="1.6"/>\n <path d="M70-45Q86 4 65 53M-73-32Q-81-4-72 31" stroke="#ff8843" stroke-width="5" fill="none"/>\n <path d="M68 49L72 39M-73-31L-75-22" stroke="#fff8d9" stroke-width="5" fill="none"/>\n </g>\n <g class="flight"><g transform="translate(357 107) rotate(55)">\n <path d="M-18-12-44-92Q-36-101-24-94Q-14-105-2-98Q10-107 19-99Q31-106 38-95L18-12Z" fill="#81bfa8" opacity=".36" transform="translate(3 4)"/>\n <path d="M-17-12-43-90Q-41-100-28-94L-9-15Z" fill="#d7f4e6"/>\n <path d="M-12-15-28-95Q-21-106-12-96L-5-14Z" fill="url(#feather)"/>\n <path d="M-6-14-13-95Q-6-107 4-96L2-14Z" fill="#fff"/>\n <path d="M0-14 4-97Q14-110 21-97L9-14Z" fill="url(#feather)"/>\n <path d="M8-14 21-97Q36-106 39-94L16-14Z" fill="#f7fff9"/>\n <path d="M-43-90L-17-12M-28-94L-10-14M-12-96L-4-14M4-96L1-14M21-97L8-14M39-94L16-14" stroke="#8cceb5" stroke-width="1.5" fill="none"/>\n <path d="M-28-46Q0-40 27-46M-23-32Q0-26 23-32" stroke="#6ea891" stroke-width="2" fill="none"/>\n <path d="M-19-17Q0-13 19-17V0a19 19 0 01-38 0Z" fill="url(#cork)"/>\n <path d="M-20-18Q0-15 20-18V-9Q0-6-20-9Z" fill="#104e3e"/>\n <path d="M-20-17Q0-14 20-17" stroke="#ff8641" stroke-width="3" fill="none"/>\n </g>\n </g><g fill="#fff"><path d="m287 51 3 10 10 3-10 3-3 10-3-10-10-3 10-3zm349 54 2 7 7 2-7 2-2 7-2-7-7-2 7-2z"/><circle cx="327" cy="32" r="3"/></g>\n <path d="M407 142l4 13m-8-5 13-4M655 23l-2 11m-4-7 10 2" fill="none" stroke="#f58d47" stroke-width="3" stroke-linecap="round"/>\n </svg>`
 ;var lines=`<svg class="lines" viewBox="0 0 400 210" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0H178L30 210H0ZM280 0h65L197 210h-65Z" fill="#fff" opacity=".026"/><g fill="none" stroke="#c5f9d9" stroke-width="1.4" opacity=".57"><path d="M12 10H388V200H12Z M12 25H388M12 185H388M34 10V200M366 10V200M140 10V200M260 10V200M12 105H140M260 105H388"/></g><path d="M200 4V206" stroke="#084b39" stroke-width="6" opacity=".74"/><path d="M200 4V206" stroke="white" stroke-width="2"/><g fill="white"><circle cx="200" cy="6" r="3.3"/><circle cx="200" cy="204" r="3.3"/></g></svg>`
